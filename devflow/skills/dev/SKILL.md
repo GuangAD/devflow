@@ -52,7 +52,7 @@ description: 主开发工作流入口(dev workflow):接到需求(intake) → 判
 
 ### 门 2
 
-按 [references/self-check.md](references/self-check.md) 的「门 2 呈报」执行:任务清单（含完成标准）与依赖、每个任务的测试层与条数、覆盖标准的档位与各层行数、Review Focus 条数与指向、十条自查结果，加五个问题,**停下等一句确认**。
+按 [references/self-check.md](references/self-check.md) 的「门 2 呈报」执行:按「边界对不对 / 切得对不对 / 测得够不够」三个判断组织,问题挂在对应判断下,附索引与十条自查结果,**停下等一句确认**。
 
 **批准后立即提交 `plan.md`、`spec.md` 与 `tasks/`。** 此门之后不再停顿,直到门 3。
 
