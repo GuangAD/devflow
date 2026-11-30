@@ -1,23 +1,24 @@
 # ROADMAP
 
 ## 当前阶段
-**2026-11-30 brief 结构修订**（文档已改，未发版）。上一主题：入口分类修正。
+**2026-11-30 spec 先于切片**（文档已改，未发版）。上一主题：brief 结构修订。
 
-起因：门 1 只该确认需求，但 brief 第 7.2 节写测试接缝，属于技术落点；同时缺少「需求没写但会咬人」的显式清单。
+起因：阶段顺序是「切片 → spec → 契约」，而上游两家（superpowers design doc → writing-plans；skills to-spec → to-tickets）都是规格先、切片后；切片时没有模块边界与 seam 作依据。
 
 核心变化：
 
-- 第 2 节增加「反向目标」，与「失败形态」并列。
-- 第 3 节改为方案对比表，被否方案留理由。
-- 第 7 节只留 7.1 验收条目；测试接缝、测试策略、先例移到 `spec.md` 覆盖标准。
-- 第 8 节准入放宽为三条判据，实现细节默认进第 8 节。
-- 新增第 9 节「高风险清单」，写完后自查 3-5 条并逐条给处置。
-- 门 1 完整档增加构建者预读。
+- 阶段顺序改为 `brief → spec → 切片 plan → 契约 tasks → 门 2`（ADR-0008）。
+- `spec.md` 七节：整体实现（含流程图）/ 模块边界与依赖 / 模块契约 / 数据结构 / 选型 / 测试策略与覆盖标准 / Review Focus。
+- spec 形成六步：取输入（只来自 brief）→ 读代码 → 定整体 → 定模块与 seam → 写实现决策 → 写测试决策 → 三问自查。
+- 切片归 `plan.md` 并加「切片理由」；任务元数据只写这里，契约头部只写「对应 plan.md 的 T<n>」。
+- 任务契约新增「完成标准」「涉及文件」，接口节拆消费 / 生产 / 落点。
+- 接口面清单改名「模块契约」，加消费方 / 生产方两列。
 
-下一步：在 `pi-dev-flow-demo` 用新 brief 结构重跑一次，核对九节是否齐全、高风险清单是否有处置、门 1 是否停。
+下一步：在 `pi-dev-flow-demo` 重跑同一需求，核对：是否先写 spec、切片是否引用模块边界、门 2 呈报是否含 Review Focus。
 
 ## 已完成
 
+- 2026-11-30 09:34 spec 先于切片：新增 ADR-0008；`dev/SKILL.md` 阶段 2/3 对调（技术规格在前，切片与契约在后）；`tech-spec-template.md` 重排七节并加「怎么写：六步」、模块边界与依赖、模块契约表、Review Focus；`slice.md` 输入改 `spec.md`、plan 加「切片理由」与元数据分工；`task-spec-template.md` 删重复的「依赖」「测试层」头部，新增「完成标准」「涉及文件」，接口拆消费 / 生产 / 落点；`self-check.md` 第 3 条改模块契约、第 4 条加第 9 节来源、门 2 呈报加完成标准与 Review Focus；`code-review`、`implementer-prompt.md`、`dev-resume`、`intake.md`、`CONTEXT.md`、`devflow/README.md` 同步；`analysis/16` 追加第十八节。验证：`skill-check.sh` PASS、`git diff --check` 干净、模板围栏成对。
 - 2026-11-30 08:39 brief 结构修订：`brief-template.md` 骨架与逐节要求改为九节（加反向目标、方案对比表、高风险清单；删 7.2；第 8 节三条判据）；`self-check.md` 第 7 条改为接缝追验收或高风险项，门 1 呈报加高风险清单、授权项判据、完整档构建者预读；`tech-spec-template.md` 覆盖标准加测试策略与先例；`dev/SKILL.md` 门 1 与 `CONTEXT.md` brief/spec/seam 词条、`devflow/README.md` 同步；`analysis/16` 追加第十七节。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 07:45 入口分类修正：`dev/SKILL.md` 阶段 0 改四类入口并重写 description；`intake.md` 判断 B 改为微改动、新增判断 C 信息完整、判断 D 能否复述；`CONTEXT.md`「直接做」词条改为「微改动」；两份 README 与 `self-check.md` 门 1 同步；`analysis/16` 追加第十六节。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 06:47 新增人工测试清单：新建 `dev/references/manual-test-template.md`（位置、生成时机、骨架、填写规则、与门 3 关系、归档）；`dev/SKILL.md` 阶段 5 加生成段与门 3 指向；`verification/SKILL.md` 分层证据指向；`devflow/README.md` 模板清单与结构树、`CONTEXT.md` 词条、根 README 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
@@ -172,6 +173,7 @@
 
 ## 最近验证
 
+- 2026-11-30 09:34 spec 先于切片核查：阶段顺序与 ADR-0008 一致；「接口面清单」在 devflow 与 CONTEXT 零残留（analysis 与 ADR 历史除外）；`skill-check.sh` PASS；`git diff --check` 干净；三份模板代码围栏成对。人工核对通过。
 - 2026-11-30 08:39 brief 结构修订核查：九节骨架与逐节要求一致；`7.2` 残留仅剩 intake 的完整档信号；`self-check.md` 第 7 条与 `brief-template.md` 第 9 节口径一致；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 07:45 入口分类修正核查：判断顺序与四类入口在 `dev/SKILL.md`、`intake.md`、`CONTEXT.md`、README 四处一致；「直接做」残留仅剩动词用法；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 06:47 人工测试清单核查：`dev/SKILL.md` 引用路径存在；模板骨架与门 3 汇总口径一致；README 模板数由五改六；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。

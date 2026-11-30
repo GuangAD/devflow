@@ -233,3 +233,20 @@ builder check 未纳入本次流程；ADR 七类自检清单仍留在 `17-pendin
 - 自查第 7 条基准从「spec 接缝对 brief 7.2」改为「spec 接缝追到 brief 7.1 验收或第 9 节高风险项」。
 
 落点：`brief-template.md`、`self-check.md` 第 7 条与门 1 呈报、`tech-spec-template.md` 覆盖标准、`dev/SKILL.md` 门 1、`CONTEXT.md` brief/spec 词条、`devflow/README.md`。
+
+---
+
+## 十八、2026-11-30 spec 先于切片
+
+起因：实跑与上游对照发现，devflow 的阶段顺序是「切片 → 写 spec → 写契约」，而 superpowers（design doc → writing-plans）与 skills（to-spec → to-tickets）都是规格先、切片后。切片时还没有模块边界与 seam 作依据。
+
+修订：
+
+- 阶段顺序改为 `brief → spec → 切片 plan → 契约 tasks → 门 2`，见 ADR-0008。
+- `spec.md` 七节：整体实现（含流程图）/ 模块边界与依赖 / 模块契约 / 数据结构 / 技术选型 / 测试策略与覆盖标准 / Review Focus。
+- spec 形成六步：取输入（只来自 brief）→ 读代码求证 → 定整体 → 定模块与 seam → 写实现决策 → 写测试决策 → 三问自查。
+- 切片归 `plan.md`：加「切片理由」，任务元数据（名称、交付、主测层、测试层、挡谁）只写在这里。
+- 任务契约头部改为「对应 plan.md 的 T<n>」，删重复的「依赖」「测试层」；新增「完成标准」「涉及文件」；接口节头部拆消费 / 生产 / 落点。
+- 接口面清单改名「模块契约」，加消费方 / 生产方两列。
+
+落点：`dev/SKILL.md`、`tech-spec-template.md`、`slice.md`、`task-spec-template.md`、`self-check.md`、`code-review`、`implementer-prompt.md`、`dev-resume`、`intake.md`、`CONTEXT.md`、`devflow/README.md`、`docs/adr/0008-spec-before-slicing.md`。
