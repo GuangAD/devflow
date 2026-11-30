@@ -7,7 +7,7 @@
 ```markdown
 # T3 <名称>
 
-> 依赖:T2 | 对应:brief 第 2 节、spec 的覆盖标准
+> 依赖:T2 | 对应:brief.md 第 2 节、spec.md 的覆盖标准
 
 ## 实现方式
 
@@ -104,7 +104,7 @@ rank(index: SearchIndex, tokens: string[], limit: number): RankedHit[]
 
 ## 第 4 节：数据结构(可选)
 
-本任务新增或修改的结构、表设计。与 `spec.md`「数据结构」节重复的部分只引用：「定义见 spec.md 数据结构节」，**不许在任务里改变它的形状**——要改形状就是 spec 要改。
+本任务新增或修改的结构、表设计。与 `spec.md`「数据结构」节重复的部分只引用：「定义见 spec.md 数据结构节」，**不许在任务里改变它的形状**——要改形状就是 spec.md 要改。
 
 ## 第 5 节：开发步骤
 
@@ -123,7 +123,7 @@ rank(index: SearchIndex, tokens: string[], limit: number): RankedHit[]
 6. 运行：`pytest tests/test_rank.py::test_count_sort -v`；Expected: FAIL（exit 1），`1 failed`，红因是出现次数排序尚未实现
 7. 写最小实现(落点:`搜索/rank.ts`)
 8. 运行：`pytest tests/test_rank.py::test_count_sort -v`；Expected: PASS（exit 0），`1 passed`，且不是 `0 passed`
-9. 写测试:结果多于 limit 时只返回 limit 条(期望来源:brief 第 2 节)
+9. 写测试:结果多于 limit 时只返回 limit 条(期望来源:brief.md 第 2 节)
 10. 运行：`pytest tests/test_rank.py::test_limit -v`；Expected: FAIL（exit 1），`1 failed`，红因是 limit 尚未应用
 11. 写最小实现(落点:`搜索/rank.ts`)
 12. 运行：`pytest tests/test_rank.py::test_limit -v`；Expected: PASS（exit 0），`1 passed`，且不是 `0 passed`
@@ -135,45 +135,45 @@ rank(index: SearchIndex, tokens: string[], limit: number): RankedHit[]
 
 ## 第 6 节：测试规格
 
-按接缝分组。一个任务只有一个接缝时，可以省掉小标题。
+按 seam 分组。一个任务只有一个 seam 时，可以省掉小标题。
 
 每组头部写一句职责说明，标明这是模块行为还是特性流程：
 
 ```markdown
-### 接缝 csvio.parse_csv（模块行为）
+### seam csvio.parse_csv（模块行为）
 穷举输入组合与边界，不经过 HTTP 层。
 
-### 接缝 POST /preview（页面接线）
+### seam POST /preview（页面接线）
 只验证错误显示与确认按钮状态，不重复解析规则。
 ```
 
-**职责划分的判据**：模块行为（输入组合、字段校验、边界）主测在函数级接缝；跨模块流程（状态变化、用户路径、round-trip）主测在 HTTP 接缝。同一行为在多个接缝出现时，第二层必须验证的是接线、状态或用户结果，而不是把同一规则重新测一遍。
+**职责划分的判据**：模块行为（输入组合、字段校验、边界）主测在函数级 seam；跨模块流程（状态变化、用户路径、round-trip）主测在 HTTP seam。同一行为在多个 seam 出现时，第二层必须验证的是接线、状态或用户结果，而不是把同一规则重新测一遍。
 
 ```markdown
 ## 测试规格
 
-### 接缝 rank（模块行为）
+### seam rank（模块行为）
 穷举排序输入组合与边界，不经过 HTTP 层。
 | # | 输入 | 期望 | 期望值来源 |
 |---|---|---|---|
 | 1 | 标题含关键词、正文不含 | 排第一 | 手算 |
 | 2 | 两篇都含,一篇 3 次一篇 1 次 | 3 次的在前 | 手算 |
-| 3 | 结果 25 条,limit 20 | 返回 20 条 | brief 第 2 节 |
+| 3 | 结果 25 条,limit 20 | 返回 20 条 | brief.md 第 2 节 |
 | 4 | 空查询词 | 返回空数组,不报错 | 约定 |
 ```
 
-**期望值来源必须是独立的事实**：手算字面量、外部参照、brief 里写死的值、构造的反例。
+**期望值来源必须是独立的事实**：手算字面量、外部参照、brief.md 里写死的值、构造的反例。
 
 **不许写「按实现算」「参考代码」** —— 那是自证，测试和实现一套逻辑，永远测不出错。
 
-**为什么要按接缝分组**：评审要能一眼看出「这个接缝测到了什么」。混成一张表，得靠读输入去猜哪一行属于哪个接缝。
+**为什么要按 seam 分组**：评审要能一眼看出「这个 seam 测到了什么」。混成一张表，得靠读输入去猜哪一行属于哪个 seam。
 
-## 接缝的归属规矩
+## seam 的归属规矩
 
-- **一条接缝的用例，只在实现它的那个任务里写全。** 别的任务用它就复用，不重写
+- **一条 seam 的用例，只在实现它的那个任务里写全。** 别的任务用它就复用，不重写
 - 后续任务发现新边界 → 补到原任务文件里，并在 `plan.md` 开发记录登记一行
-- 契约里没写、实现时发现必须新开接缝 → **停手报告**。那不是实现问题，是契约漏了
-- 契约里写了「这条是新开接缝」→ 正常做，并在开发记录记一行「新增接缝 X」
+- 契约里没写、实现时发现必须新开 seam → **停手报告**。那不是实现问题，是契约漏了
+- 契约里写了「这条是新开 seam」→ 正常做，并在开发记录记一行「新增 seam X」
 
 ## 硬规矩
 
@@ -186,5 +186,5 @@ rank(index: SearchIndex, tokens: string[], limit: number): RankedHit[]
 - 期望值来源不许是「按实现算」
 - 本节出现的每个接口，都必须在 `spec.md` 的接口面清单里
 - 接口名与相邻任务对齐（这里叫 `rank`，隔壁就不能叫 `rankResults`）
-- 用例表的 `#` 列供 `spec.md` 覆盖标准引用。改编号要同步改 spec
-- 重复声明的类型必须紧跟一句「定义见 `spec.md` 数据结构节」，**不许在任务里改变它的形状**——要改形状就是 spec 要改
+- 用例表的 `#` 列供 `spec.md` 覆盖标准引用。改编号要同步改 spec.md
+- 重复声明的类型必须紧跟一句「定义见 `spec.md` 数据结构节」，**不许在任务里改变它的形状**——要改形状就是 spec.md 要改

@@ -1,24 +1,23 @@
 # ROADMAP
 
 ## 当前阶段
-**2026-11-25 门 2 后实现段的一致性修复**（文档已改,未发版）。上一主题:**2026-11-25 dev-backlog 待办盘点命令**（已提交 `435c5d2`）。更早见 `../analysis/16-workflow-redesign.md` 第十二至十五节。
+**2026-11-30 术语可读性调整**（文档已改，未发版）。上一主题：2026-11-25 实现段一致性修复。
 
-起因：L1/L2/L3 三档落地后回头审实现段，发现 5 处不一致与 1 个机制性缺陷——最要紧的是 L1 在真实上下文情况下几乎永远用不上（门 2 通过时已占 35-45%，而 L1 条件要求「读数 +15% ≤ 45%」）。
+起因：正文中英混排与直译词太多，一句话常要映射三次以上。按「见名知意」逐条确认后，生僻词与自创词改成中文，四个角色词、文件名与通用词保留英文。
 
 核心变化：
 
-- **补阶段 4 开工读数**：进阶段 4 前先读一次 `context_usage`，> 约 30% 建议「开新会话运行 `/dev-resume` 再开工」。这是让 L1 真正可用的前提，也把「门 2 后立刻开工」这个隐性假设显性化。定性为上下文维护，不是门，不阻塞用户
-- **`dev-resume` 的任务循环改写**：原文是「tdd → verification → code-review → commit → 勾选回填」，既缺选形态，顺序也是刚修掉的漏勾成因。改为「按阶段 4 步 1-7 执行」并点名两处易错（先选形态、记账与提交同一 commit）
-- **L1 判据可判定化**：由「预计增量 <15%」改为「任务开始读数 + 约 15% ≤ 45%」，消除「基准是绝对值还是剩余预算」的歧义
-- **步 2 按形态分流措辞**：共同要求只留「留在工作区、不提交、不改四层文档」；缺口处置分 L2/L3（停手报告）与 L1（自己按回退协议登记复检）——原措辞对 L1 没有「报告对象」
-- **评审独立性可查**：`slice.md` 的「评审」字段要求写明 `reviewer(独立)` 或 `self-review(非独立)`，示例同步；门 3 终审的输入包增加「哪些任务只有自审」一项
-- **「冷却」定义显式化**：`code-review` 补一句「指换一种读法，不是等待一段时间」，并声明它是独立视角的降级替代；dev 技能两处引用加指针
+- 保留英文：`seam`、`design tree`（有出处、中文无统一译法，术语表写解释）；`controller`、`implementer`、`reviewer`、`subagent`（与上游和 pi-subagents 对齐）；`round`。
+- 改中文：`frontier` → 本轮可问问题；`ready set` → 可开工任务集；`pinned case` → 防复发用例；`tracer-bullet slice` → 端到端切片；`ledger` → 记录；`self-review` → 自审；`waiver` → 豁免；`mutation check` → 反向验证；`fallback` → 降级；`冷却自审` → 自审；`封闭清单 / 硬清单` → 可自定清单 / 必须问清单；`allowlist` → 白名单。
+- 正文写全称：`brief.md`、`spec.md`、`plan.md`、`intake.md`。
+- 实现形态的正文用中文名（会话内实现 / 单任务派发 / 常驻实现者）；`dev-onboard` 的阅读层级 L0–L4 改为底图层 / 判断层 / 历史层 / 代码鸟瞰层 / 深挖层，消掉与实现形态的撞名。
+- 新增 ADR-0007 取代 ADR-0004；术语表改为「中文为主、英文检索键在后」。
 
-明确不动（本轮只修逻辑与措辞，不动以下三条已列出的可优化项）：全量跑测合并、L3 上游上下文复用、「文档指名 / 事实粘贴」的动词统一。
+下一步：v4.2.0 发版评估（11-23 至 11-30 多轮是否合并发版）；在 `agent-sessions` 实跑一次，核对三件事——开工读数提示是否触发、恢复后是否按新流程记账、开发记录的独立性字段是否真被写出来。
 
-下一步：v4.2.0 发版评估（11-23 至 11-25 多轮是否合并发版）；在 `agent-sessions` 实跑一次，核对三件事——开工读数提示是否触发、恢复后是否按新流程记账、开发记录的独立性字段是否真被写出来。
 ## 已完成
 
+- 2026-11-30 03:36 术语可读性调整：按「见名知意」逐条确认，`frontier`→本轮可问问题、`ready set`→可开工任务集、`pinned case`→防复发用例、`tracer-bullet slice`→端到端切片、`ledger`→记录（分开发记录与判断记录）、`self-review`→自审、`waiver`→豁免、`mutation check`→反向验证、`fallback`→降级、`冷却自审`→自审、`封闭清单/硬清单`→可自定清单/必须问清单、`allowlist`→白名单；`seam`、`design tree` 保留英文并在术语表写解释；`controller`、`implementer`、`reviewer`、`subagent`、`round` 保留英文；正文统一写 `brief.md`、`spec.md`、`plan.md`、`intake.md` 全称；实现形态正文用中文名，`dev-onboard` 的 L0–L4 改中文层名；新增 ADR-0007 取代 ADR-0004。验证：`devflow/tests/skill-check.sh` PASS、`git diff --check` 干净、旧词残留检查零（排除 analysis/ADR/ROADMAP 历史）。
 - 2026-11-25 08:49 门 2 后实现段一致性修复：`dev/SKILL.md` 阶段 4 开头加开工 `context_usage` 读数(>30% 建议换会话再开工,定性为上下文维护不是门)、步 2 按形态分流缺口措辞、步 4 加「冷却自审」指针、形态表 L1 判据改为「读数 +15% ≤ 45%」；`dev-resume` 的任务循环由「tdd→verification→code-review→commit→勾选回填」改为「按阶段 4 步 1-7」并点名两处易错;`code-review` 补「冷却」定义(换一种读法、非等待)与门 3 终审输入包的「评审独立性」项;`slice.md` 评审字段要求写明 `reviewer(独立)` / `self-review(非独立)` 并同步示例;README 受控复述点登记阶段 4 开工读数。验证:`devflow/tests/skill-check.sh` PASS、`git diff --check` 通过;未运行测试(文档改动)。
 - 2026-11-25 02:28 新增 dev-backlog 待办盘点：新建 `prompts/dev-backlog.md` 与 `skills/dev-backlog/SKILL.md`(七类来源、准入三条、A~F 分级、覆盖声明、只读边界、25% 预算)；`dev-onboard` 补「传进来的参数怎么处理」(关注方向只改取景、动作请求转 `/dev`、盘点类转 `/dev-backlog`)与边界表一行；两份 README 结构树、命令表与命令数(五个→六个)同步。验证:`devflow/tests/skill-check.sh` PASS、`git diff --check` 通过、SKILL.md 代码围栏成对;未运行测试(文档改动)。
 - 2026-11-25 02:02 新增 dev-onboard 项目入职：新建 `prompts/dev-onboard.md`(命令入口,可选关注方向)与 `skills/dev-onboard/SKILL.md`(四层阅读清单 + 20% 预算 + 停止条件 + 八块呈报 + 验收判据与抽问 + 写入边界,5590 字节)；`intake.md` 加首次进入项目的 L0 指针(不复述清单)；两份 README 的结构树、命令表与命令数(四个→五个)同步。验证:`devflow/tests/skill-check.sh` PASS、`git diff --check` 通过、SKILL.md 代码围栏成对;未运行测试(文档改动)。
@@ -165,6 +164,7 @@
 
 ## 最近验证
 
+- 2026-11-30 03:36 术语调整核查：`devflow/tests/skill-check.sh` 全项 PASS；`git diff --check` 干净；白名单内旧词（接缝、曳光弹、解锁集、钉住用例、冷却、封闭清单、硬清单、台账、mutation check、self-review、waiver、fallback、allowlist、frontier、ready set、pinned case、tracer-bullet、ledger）残留为零；中英粘连检查无命中；`CONTEXT.md` 行数 201→207，逐段核对无换行丢失。人工核对通过。
 - 2026-11-06 13:28 v4.1.1 发版前核查:devflow/tests/skill-check.sh 全项 PASS、context-meter.test.mjs 全部通过、git diff --check 干净;package.json 与两份 README 版本引用核对一致;不纳入提交的 .pi/ 本地配置与临时文件已剔除。人工核对通过
 - 2026-11-04 17:48 dev-resume 恢复协议核对：`git diff --check` 干净，`devflow/tests/skill-check.sh` 全项 PASS；预检状态判定、读全部契约例外、第四步 a 前置预检、纪律不重做四处互相引用一致；与 `dev/SKILL.md` 阶段 4 开头及 `self-check 2.1` 口径对齐。人工核对通过。
 - 2026-11-04 16:48 测试命令检查点核对：`git diff --check` 干净，`devflow/tests/skill-check.sh` 全项 PASS；跑测条数规则在模板、TDD、implementer 报告、controller 处置速查、自查 2.1 与 T1 前预检中交叉引用完整；模板 12 步示例已全部改为具体命令 + 条数。人工核对通过。
