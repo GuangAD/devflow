@@ -1,21 +1,25 @@
 # ROADMAP
 
 ## 当前阶段
-**2026-11-30 测试分层与流程优化**（进行中，步 1 已完成）。上一主题：术语可读性调整。
+**2026-11-30 brief 结构修订**（文档已改，未发版）。上一主题：入口分类修正。
 
-起因：现有测试只有「模块行为 / 特性流程」两层，缺模块内单测、模块间集成、E2E、人工测试的统一模型；人工测试与 E2E 在验收里没有位置。
+起因：门 1 只该确认需求，但 brief 第 7.2 节写测试接缝，属于技术落点；同时缺少「需求没写但会咬人」的显式清单。
 
-分四步：
+核心变化：
 
-1. 测试分层模型（已完成）
-2. 切片与任务契约接入分层（已完成）
-3. 实现阶段节奏与调整回流（已完成）
-4. 收尾与门 3 分层证据（已完成）
+- 第 2 节增加「反向目标」，与「失败形态」并列。
+- 第 3 节改为方案对比表，被否方案留理由。
+- 第 7 节只留 7.1 验收条目；测试接缝、测试策略、先例移到 `spec.md` 覆盖标准。
+- 第 8 节准入放宽为三条判据，实现细节默认进第 8 节。
+- 新增第 9 节「高风险清单」，写完后自查 3-5 条并逐条给处置。
+- 门 1 完整档增加构建者预读。
 
-四步已全部完成。下一步：在 `agent-sessions` 实跑一次，核对分层证据与人工测试清单是否真被写出来；再评估 v4.2.0 发版。
+下一步：在 `pi-dev-flow-demo` 用新 brief 结构重跑一次，核对九节是否齐全、高风险清单是否有处置、门 1 是否停。
 
 ## 已完成
 
+- 2026-11-30 08:39 brief 结构修订：`brief-template.md` 骨架与逐节要求改为九节（加反向目标、方案对比表、高风险清单；删 7.2；第 8 节三条判据）；`self-check.md` 第 7 条改为接缝追验收或高风险项，门 1 呈报加高风险清单、授权项判据、完整档构建者预读；`tech-spec-template.md` 覆盖标准加测试策略与先例；`dev/SKILL.md` 门 1 与 `CONTEXT.md` brief/spec/seam 词条、`devflow/README.md` 同步；`analysis/16` 追加第十七节。验证：`skill-check.sh` PASS、`git diff --check` 干净。
+- 2026-11-30 07:45 入口分类修正：`dev/SKILL.md` 阶段 0 改四类入口并重写 description；`intake.md` 判断 B 改为微改动、新增判断 C 信息完整、判断 D 能否复述；`CONTEXT.md`「直接做」词条改为「微改动」；两份 README 与 `self-check.md` 门 1 同步；`analysis/16` 追加第十六节。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 06:47 新增人工测试清单：新建 `dev/references/manual-test-template.md`（位置、生成时机、骨架、填写规则、与门 3 关系、归档）；`dev/SKILL.md` 阶段 5 加生成段与门 3 指向；`verification/SKILL.md` 分层证据指向；`devflow/README.md` 模板清单与结构树、`CONTEXT.md` 词条、根 README 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 06:44 测试分层步 4：`dev/SKILL.md` 阶段 5 第 1 条改「全量测试 + typecheck + lint + 构建 + E2E」，终审输入加四层结果与人工结论，最终报告七块改八块并新增「分层测试证据」；`verification/SKILL.md` 新增「分层证据」节、不可达项补四要素；`code-review/SKILL.md` 终审输入加第 5 条；`devflow/README.md` 门 3 与受控复述点、`CONTEXT.md` 门 3 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 06:42 测试分层步 3：`dev/SKILL.md` 阶段 4 步 2 加「按测试层递进 + 每轮 typecheck + 任务收尾 lint」、步 3 验证加 typecheck/lint/构建、步 6 记账加各层条数与结果，回退协议新增「实现中发现模块边界/接口不合理」的处理；`tdd/SKILL.md` 加「按层递进」段与卡住对照表两条停下报告；`implementer-prompt.md` 新增执行纪律第 10 条、TDD 证据按层分组；`slice.md` 开发记录加「测试层」字段与义务；`code-review/SKILL.md` 评审分级首行改为模块边界/接口契约并核对 spec 同步；`devflow/README.md` 受控复述点补测试层顺序与检查点。验证：`skill-check.sh` PASS、`git diff --check` 干净。
@@ -168,6 +172,8 @@
 
 ## 最近验证
 
+- 2026-11-30 08:39 brief 结构修订核查：九节骨架与逐节要求一致；`7.2` 残留仅剩 intake 的完整档信号；`self-check.md` 第 7 条与 `brief-template.md` 第 9 节口径一致；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
+- 2026-11-30 07:45 入口分类修正核查：判断顺序与四类入口在 `dev/SKILL.md`、`intake.md`、`CONTEXT.md`、README 四处一致；「直接做」残留仅剩动词用法；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 06:47 人工测试清单核查：`dev/SKILL.md` 引用路径存在；模板骨架与门 3 汇总口径一致；README 模板数由五改六；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 06:44 测试分层步 4 核查：门 3 八块与 verification「分层证据」口径一致；不可达项四要素完整；终审输入五块；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 06:42 测试分层步 3 核查：阶段 4 步 2-3、回退协议、tdd 按层递进、implementer 纪律第 10 条、slice 测试层字段、code-review 评审分级六处口径一致；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。

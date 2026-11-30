@@ -1,6 +1,6 @@
 # devflow — pi 个人开发工作流包
 
-一个 `/dev` 命令走天下的个人 AI 编码工作流：接到需求先看再判，能直接做就直接做；要设计就写需求文档（门 1），切完片、写完技术规格与全部任务契约再停一次（门 2），然后逐任务自治开发，最后门 3 验收。三道门守方向、路径、结果，门之间 agent 挂机自治。内置 TDD 红绿循环、按风险分级的独立评审、证据先于声称等纪律技能。
+一个 `/dev` 命令走天下的个人 AI 编码工作流：接到需求先看再判，信息完整就跳过访谈直接写需求文档，微改动免流程文档但仍走 TDD；其余整轮访谈后写需求文档（门 1），切完片、写完技术规格与全部任务契约再停一次（门 2），然后逐任务自治开发，最后门 3 验收。三道门守方向、路径、结果，门之间 agent 挂机自治。内置 TDD 红绿循环、按风险分级的独立评审、证据先于声称等纪律技能。
 
 由 [mattpocock/skills](https://github.com/mattpocock/skills) 与 [obra/superpowers](https://github.com/obra/superpowers) 蒸馏而成，设计定稿见 [analysis/16-workflow-redesign.md](analysis/16-workflow-redesign.md)（2026-11-01 重设计，取代 `analysis/03`）。
 
