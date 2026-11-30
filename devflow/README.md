@@ -10,7 +10,7 @@
 ```
 skills/                    # 技能:工作流逻辑
 ├── dev/                   # 主入口:入口分流 + 五阶段 + 三道门 + 回退协议
-│   └── references/        #   intake.md(看清/入口/定档,访谈纪律指向 grilling)、brief.md/slice/tech-spec/task-spec 模板、
+│   └── references/        #   intake.md(看清/入口/定档,访谈纪律指向 grilling)、brief.md/slice/tech-spec/task-spec/manual-test 模板、
 │                          #   自查清单、implementer 派发模板、判断记录(decisions)模板
 ├── dev-doc/               # 知识沉淀(CONTEXT.md + DECISIONS.md + ADR)
 ├── dev-onboard/           # 项目入职:分层读懂项目,回述底图 + 抽问
@@ -80,7 +80,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 
 1. **门 1**:确认需求文档 `brief.md`——目标 · 非目标 · 失败形态、选定方案、关键决策（你定的与我定的）、未定项
 2. **门 2**：确认 `plan.md`（任务与依赖）+ `spec.md`（整体实现/按需流程图/数据结构/模块路径与职责/覆盖标准/seam 清单）+ 全部任务契约（实现方式/按需流程图/文件落点/数据结构/步骤/用例）。这些文件此时已写好在磁盘上，这段呈报只是索引
-3. **门 3**:验收最终报告——逐项验收、评审记录、豁免清单、提交列表、遗留事项、**我替你做过的判断**
+3. **门 3**:验收最终报告——逐项验收、分层测试证据、人工测试结论、评审记录、豁免清单、提交列表、遗留事项、**我替你做过的判断**
 
 门之间的开发阶段 agent 自治:T1 开始前先做任务间接口与测试命令预检并记入 plan.md;之后按依赖拓扑序**串行**逐任务——每任务先选实现形态(L1 会话内 / L2 单任务派发 / L3 常驻 implementer,判据是剩余任务数 × 剩余上下文预算)→ 自己核对验证 → 按**评审分级**决定派 `reviewer` 还是自审 → 提交与记账同一个 commit → 勾选进度。任务边界默认不停顿,只有 Critical 问题、implementer 停手、或上下文真的挤到需要换会话时才会叫你。
 
@@ -118,7 +118,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 
 ## 术语表
 
-正文以中文为主。能说清的术语用中文；保留英文的有四类：文件名与路径（brief.md / spec.md / plan.md）、命令名、四个角色词（controller / implementer / reviewer / subagent）、diff / commit / TDD 这类通用词；另有少数有出处但中文无统一译法的词（seam、design tree）保留英文并在本表解释。下表是中英对应关系，英文列供检索与上游对齐。
+正文以中文为主。能说清的术语用中文；保留英文的有四类：文件名与路径（brief.md / spec.md / plan.md）、命令名、四个角色词（controller / implementer / reviewer / subagent）、diff / commit / TDD 这类通用词；另有少数有出处但中文无统一译法的词（seam、design tree）保留英文并在本表解释。测试层名用中文，E2E 是缩写例外。下表是中英对应关系，英文列供检索与上游对齐。
 
 **本表只做中英对照,不复述定义。** 术语在 devflow 领域内的含义与边界(含易混点)见根目录 [`../CONTEXT.md`](../CONTEXT.md);某个决策为什么不是另一种做法,见 [`../docs/adr/`](../docs/adr/)。
 
@@ -134,10 +134,14 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 | plan.md | slice / plan | 阶段 2 产出，不含签名与用例 |
 | spec.md | spec | 整体实现 + 按需流程图 + 数据结构 + 模块路径与职责 + 覆盖标准 + 接口清单，不设篇幅上限 |
 | 任务契约 | task spec | 一个任务一份:实现方式 + 按需流程图 + 接口/文件落点 + 数据结构 + 含 Expected 与跑测条数的命令步骤 + 用例 |
-| 覆盖标准 | coverage standard | 分完整档与抽样档；每行须标「主测 seam」与「落在哪」；隐含高风险输入也须逐项映射到具体用例 |
-| 主测 seam | primary seam | 覆盖矩阵中每条行为的主测位置：模块行为在函数级，跨模块流程在 HTTP 层 |
-| 模块行为测试 | module behavior test | 穷举输入组合与边界的测试，主测在函数级 seam |
-| 特性流程测试 | feature flow test | 验证跨模块接线、状态变化和用户流程的测试，主测在 HTTP seam |
+| 覆盖标准 | coverage standard | 分完整档与抽样档；每行须标「主测层」「主测 seam」与「落在哪」；隐含高风险输入也须逐项映射到具体用例 |
+| 模块内单测 | unit | 单模块内部逻辑、边界、错误分支；组件渲染与交互也归这层 |
+| 模块间集成 | integration | 两个以上模块的接线、状态、序列化、契约 |
+| E2E | end-to-end | 真实用户流程，真实浏览器或真实后端；只测接线后的用户流程 |
+| 人工测试 | manual | 自动化不可行或不等价：视觉、手感、平台差异、权限、真实数据 |
+| 主测 seam | primary seam | 覆盖矩阵中每条行为的主测位置：模块内行为在函数级，模块间流程在 HTTP / 模块边界 |
+| 模块行为测试（旧称） | module behavior test | 已并入模块内单测 |
+| 特性流程测试（旧称） | feature flow test | 已并入模块间集成 |
 | 跑测条数 | executed test count | 命令实际执行的用例数；过滤 / 指定用例命令为 0 即未验证，不算通过 |
 | 大需求 | unclear request | 复述不出来的需求,先定终点再一次解一件 |
 | controller | controller | dev 主流程所在的会话，只做协调：填简报、派发、验证、处置、提交。上游 superpowers 的原名 |
@@ -157,7 +161,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 ## 维护说明
 
 - 修改技能后无需重启 pi 以外的操作;技能在会话启动时重新扫描。**改完跑一轮静态检查**:`bash devflow/tests/skill-check.sh`。
-- 流程契约 = `dev/SKILL.md` + `dev/references/`(intake.md、五份模板、自查清单、implementer 派发)+ `code-review/references/`(评审派发 + 复审模板)+ `extensions/context-meter.ts`。改动需同步更新 `../analysis/16-workflow-redesign.md`。
+- 流程契约 = `dev/SKILL.md` + `dev/references/`(intake.md、六份模板、自查清单、implementer 派发)+ `code-review/references/`(评审派发 + 复审模板)+ `extensions/context-meter.ts`。改动需同步更新 `../analysis/16-workflow-redesign.md`。
 - `dev/SKILL.md` 保持在 **20,000 字节以内**——上游实证:compaction 后每个技能只重挂前 20,000 字符,超出即永久丢失。超了就把细节搬进 `references/`,SKILL.md 只留骨架。`skill-check.sh` 会拦。
 - 扩展 `extensions/context-meter.ts`:**注册一个只读工具 `context_usage`,不挂任何事件钩子、不向消息数组注入任何内容**(仅随工具声明带一条静态 guideline,收进 system prompt 的 rules 段)——单一职责是报数,不含任何策略。**不注入消息是有意的**:注入要占用消息数组末位,而 pi 把 prompt cache 的 message 级断点放在「最后一条文本内容」上,常驻读数会夺走断点、令整段历史缓存失配。数值来自 `ctx.getContextUsage()`(与 TUI footer 同源)。**零运行时依赖**——`parameters` 写字面量 + `import type`;若改成 `import { Type } from "typebox"` 取值引用,扩展会因解析不到该包而加载失败。
 - 改动扩展后必须跑它的测试(本包唯一不能靠人工核对的产物):`node --experimental-strip-types devflow/extensions/context-meter.test.mjs`。
@@ -170,5 +174,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
   - 上下文预算与 45% 阈值(以及阶段 4 开工读数 30%):`dev/SKILL.md`「上下文预算」节与阶段 4 开头(唯一真值)/ `../analysis/16`;`extensions/context-meter.ts` 只报数、不含判据(测试有结构性断言看守)。`../docs/adr/0003` 也引用了该数值但 ADR 不可修改——阈值若变更,用新 ADR 取代而非就地改
   - 门 2 的存在与呈报形态:`dev/SKILL.md` 阶段 3 / `dev/references/self-check.md`「门 2 呈报」/ ADR-0005
   - 判断记录的格式与状态机:`dev/references/decisions-template.md`(唯一真值)/ `dev/SKILL.md`(门 1 后登记、回退协议、收尾对账)/ `dev/references/self-check.md` 8.1 / `dev-resume`(第二步读有效区)/ `domain-docs` + `dev-doc`(沉淀触发与不可改写)
+  - 测试分层（模块内单测 / 模块间集成 / E2E / 人工测试）：`dev/references/tech-spec-template.md` 覆盖标准的「测试分层」表（唯一真值）/ `dev/references/task-spec-template.md` 第 6 节 / `dev/references/slice.md`（任务主测层字段）/ `dev/references/self-check.md` 第 4 条与 4.1 / 门 2 呈报 / `verification/SKILL.md`「分层证据」/ `../CONTEXT.md` 测试分层词条
   - 排版阈值(叙述段 ≤3 句、单句 ≤60 字、步骤 ≥3 走列表):`dev/references/self-check.md` 第 9 条(唯一真值)/ `brief.md`、`tech-spec`、`task-spec` 三份模板各留一行指针,不复述阈值
+  - 测试层顺序与检查点（单测→集成→E2E、每轮 typecheck、任务收尾 lint）：`tdd/SKILL.md`（唯一真值）/ `dev/SKILL.md` 阶段 4 步 2-3 / `dev/references/implementer-prompt.md` 执行纪律第 10 条 / `dev/references/slice.md` 开发记录「测试层」字段
   - 实现形态 L1/L2/L3:`dev/SKILL.md` 阶段 4 步 2(唯一真值,含三档判据)/ `dev/references/implementer-prompt.md`(指名式简报与 L3 纪律)/ `dev/references/slice.md`(开发记录「形态」字段)/ `code-review/SKILL.md`(评审分级与 resume 复审)
