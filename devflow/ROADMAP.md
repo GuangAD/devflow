@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-01 17:46 brief 第 1 节新增可选「相关现状」：一两句写现有实现的模块级位置与约束，不写文件路径与签名，给阶段 2 一条线索；intake 回述的「查到的相关现状」要求落进本节，CONTEXT 词条同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:55 发布 v4.2.0（起点 v4.1.2）：内容为门 2 产出重构与阶段 4 执行机制——spec 先于切片（ADR-0008）、spec 七节与覆盖标准按主测层分组、任务契约自足与实现骨架、完成契约与修复轮、单任务派发、按单一职责拆分（execution / report / plan-template / DESIGN）、新增 completion-report；`package.json` 4.1.2 → 4.2.0，两份 README 安装 ref 同步 @v4.2.0；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:53 新增完成报告：`dev/references/completion-report-template.md`（九块：结论 / 验收逐项 / 分层证据 / 任务完成 / 人工结论 / 判断 / 遗留与风险 / 提交 / 文档变动），阶段 5 生成 `completion-report.md`；门 3 呈报改为摘要（结论 + 路径 + 三个待确认项）；SKILL、README、DESIGN 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:45 按单一职责拆组织形态（不改流程）：新增 `dev/references/execution.md`（完成契约、单任务派发、依赖顺序、上下文预算，SKILL 阶段 4 只留七步编排）、`report.md`（门 1/2/3 呈报）、`plan-template.md`（plan 骨架与开发记录）、`devflow/DESIGN.md`（设计取舍与维护说明）；`self-check.md` 只留自查与排版，`slice.md` 只留切片规则，`README.md` 只留使用说明，`CONTEXT.md` 的上下文预算词条改为指针；`skill-check.sh` 旧文件名白名单放行 plan-template。验证：`skill-check.sh` PASS、`git diff --check` 干净。
