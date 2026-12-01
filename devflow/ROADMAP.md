@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-01 14:27 去掉实现形态三档，统一为单任务派发：每任务一个 implementer，简报指名、报告写文件、串行推进；删除 L1/L2/L3 判据与常驻实现者；开发记录「形态」字段改「实现者」；`dev/SKILL.md`、`implementer-prompt.md`、`slice.md`、`dev-resume`、`CONTEXT.md`、`devflow/README.md` 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 13:05 任务契约「接口与数据结构」改为实现骨架：显示类型、常量、状态、函数或类骨架（关键变量、分支、循环、返回值），可含 `...` 省略、不要求编译、语言与项目一致；三行注释放函数上方；「实现方式」的「处理」改为一句策略，步骤只写在骨架里。验证：`skill-check.sh` PASS、围栏成对、`git diff --check` 干净。
 - 2026-12-01 11:36 测试策略与覆盖标准按主测层分组：每层一张小表（维度 / 代表输入 / 期望 / 落在哪），层与 seam 提到小标题；新增分布统计一行；层定义表下沉到节末；`self-check.md` 第 4 条与门 2 呈报、`CONTEXT.md` 三处词条同步。验证：`skill-check.sh` PASS、代码围栏成对、`git diff --check` 干净。
 - 2026-12-01 11:31 覆盖矩阵「落在哪」只写任务号：去掉用例号，spec 与任务契约不再跨文件同步编号；`tech-spec-template.md` 三列说明与 Review Focus 表头同步，`self-check.md` 第 4 条改「某个任务」，`task-spec-template.md` 删除「改编号要同步 spec」硬规矩。验证：`skill-check.sh` PASS、`git diff --check` 干净。

@@ -83,7 +83,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 2. **门 2**：确认 `spec.md`（整体实现/模块边界与依赖/模块契约/数据结构/测试策略与覆盖标准/Review Focus）+ `plan.md`（切片理由、任务与依赖）+ 全部任务契约（完成标准/涉及文件/实现方式/接口消费与生产/步骤/用例）。这些文件此时已写好在磁盘上，这段呈报只是索引
 3. **门 3**:验收最终报告——逐项验收、分层测试证据、人工测试结论、评审记录、豁免清单、提交列表、遗留事项、**我替你做过的判断**
 
-门之间的开发阶段 agent 自治:T1 开始前先做任务间接口与测试命令预检并记入 plan.md;之后按依赖拓扑序**串行**逐任务——每任务先选实现形态(L1 会话内 / L2 单任务派发 / L3 常驻 implementer,判据是剩余任务数 × 剩余上下文预算)→ 自己核对验证 → 按**评审分级**决定派 `reviewer` 还是自审 → 提交与记账同一个 commit → 勾选进度。任务边界默认不停顿,只有 Critical 问题、implementer 停手、或上下文真的挤到需要换会话时才会叫你。
+门之间的开发阶段 agent 自治:T1 开始前先做任务间接口与测试命令预检并记入 plan.md;之后按依赖拓扑序**串行**逐任务——每任务派发一个 implementer 并亲自核对验证 → 按**评审分级**决定派 `reviewer` 还是自审 → 提交与记账同一个 commit → 勾选进度。任务边界默认不停顿,只有 Critical 问题、implementer 停手、或上下文真的挤到需要换会话时才会叫你。
 
 **门必须真的停下**:2026-11-01 实测,只发通知不停顿,几十个工具调用会把通知淹没,agent 一路跑到门 3。
 
@@ -110,7 +110,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 |---|---|---|
 | 触发方式 | 命令启动,无消息注入;扩展只注册一个按需调用的只读工具(声明带一条静态 guideline 进 system prompt) | 个人使用,拒绝过程感重的自动接管;状态落盘使常驻注入不再必要。**不注入也顺带保住了 prompt cache 的前缀** |
 | 入口分流 | 看清后按序判断:修 bug / 微改动 / 需求(信息完整跳过访谈,否则整轮访谈) / 大需求 / 拆包;文档只有一页纸与完整两档 | 分类发生在理解之前等于猜。「微改动」是入口结果,不是文档档位;「信息完整」只省访谈,不省 brief 与门;九节、三道门与开发纪律不随档位缩放 |
-| 执行引擎 | 会话内控制 + 三档实现形态(L1 会话内 / L2 单任务派发 / L3 常驻 implementer)+ 按风险分级的评审 | 派发是为了保住 controller 上下文(唯一会撞压缩墙的资源),不是为省总 token,所以判据是剩余任务数 × 剩余预算而非任务大小。评审独立性只在动 seam/并发/数据结构/跨模块接口时不可让渡,其余走自审并标注「非独立」 |
+| 执行引擎 | 每任务一个 implementer + 按风险分级的评审 | 派发为保住 controller 上下文(唯一会撞压缩墙的资源);执行方式只一种,不再按预算切换,换会话看 45% 阈值。评审独立性只在动 seam/并发/数据结构/跨模块接口时不可让渡,其余走自审并标注「非独立」 |
 | TDD | 默认制 + 豁免 白名单 留痕 | 亲眼看红是核心;纯配置/文案豁免防磨人 |
 | 门密度 | 三道:门 1 批需求、门 2 批规格、切片与契约、门 3 验收 | 人在决策处出现,在执行处消失。门 2 曾被砍掉一次,2026-11-01 实测证明切片与契约是判断而非机械分解,已恢复 |
 | 文档分层 | brief.md(冻结)/ plan.md(活)/ spec.md(活)/ 任务契约(一任务一份) | 按**批准层级**划分而非主题:谁批、批后谁能改,机械可判 |
@@ -150,7 +150,6 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 | reviewer | reviewer | 独立上下文的评审者，不接触主控会话的历史；只依据任务契约、spec.md 相关节与差异文件裁决 |
 | 自审 | self-review | 换一种读法重读自己的 diff，须标「非独立」；评审分级允许时使用 |
 | 记录 | ledger | 状态记录：plan.md 的开发记录与根目录 `DECISIONS.md` 的判断记录；两者分工见 CONTEXT.md |
-| 实现形态 | execution tier | L1 会话内 / L2 单任务派发 / L3 常驻 implementer |
 | 豁免 | waiver | TDD 豁免,须留痕 |
 | 降级 | fallback | 无 subagent 时的替代路径 |
 | 防复发用例 | pinned case | 为已发现的缺陷补写、防止复发的用例；devflow 自创词 |
@@ -178,4 +177,4 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
   - 测试分层（模块内单测 / 模块间集成 / E2E / 人工测试）：`dev/references/tech-spec-template.md` 覆盖标准的「测试分层」表（唯一真值）/ `dev/references/task-spec-template.md` 第 6 节 / `dev/references/slice.md`（任务主测层字段）/ `dev/references/self-check.md` 第 4 条与 4.1 / 门 2 呈报 / `verification/SKILL.md`「分层证据」/ `../CONTEXT.md` 测试分层词条
   - 排版阈值(叙述段 ≤3 句、单句 ≤60 字、步骤 ≥3 走列表):`dev/references/self-check.md` 第 9 条(唯一真值)/ `brief.md`、`tech-spec`、`task-spec` 三份模板各留一行指针,不复述阈值
   - 测试层顺序与检查点（单测→集成→E2E、每轮 typecheck、任务收尾 lint）：`tdd/SKILL.md`（唯一真值）/ `dev/SKILL.md` 阶段 4 步 2-3 / `dev/references/implementer-prompt.md` 执行纪律第 10 条 / `dev/references/slice.md` 开发记录「测试层」字段
-  - 实现形态 L1/L2/L3:`dev/SKILL.md` 阶段 4 步 2(唯一真值,含三档判据)/ `dev/references/implementer-prompt.md`(指名式简报与 L3 纪律)/ `dev/references/slice.md`(开发记录「形态」字段)/ `code-review/SKILL.md`(评审分级与 resume 复审)
+  - 单任务派发:`dev/SKILL.md` 阶段 4「单任务派发」节(唯一真值)/ `dev/references/implementer-prompt.md`(指名式简报与报告文件)/ `dev/references/slice.md` 开发记录「实现者」字段 / `code-review/SKILL.md`(评审分级与 resume 复审)
