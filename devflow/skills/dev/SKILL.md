@@ -46,7 +46,7 @@ description: 主开发工作流入口(dev workflow):接到需求(intake) → 判
 
 **切片**:读 [references/slice.md](references/slice.md),把 `brief.md` 与 `spec.md` 切成任务,写 `plan.md` 到同一目录。切片只决定切几刀、什么顺序、每刀交付什么与测哪层;任务元数据只写在这里。
 
-**任务契约**:按 [references/task-spec-template.md](references/task-spec-template.md) 为每个任务写 `tasks/T<n>.md`——完成标准、涉及文件、实现方式、按需流程图、接口伪代码（消费 / 生产 / 落点）、可选数据结构、开发步骤、测试规格。实现方式描述本任务模块的逻辑处理方式；伪代码只写调用形状，不写算法。
+**任务契约**:按 [references/task-spec-template.md](references/task-spec-template.md) 为每个任务写 `tasks/T<n>.md`——完成标准、涉及文件、实现方式、按需流程图、接口与数据结构（实现骨架：类型 / 常量 / 函数或类骨架，消费 / 生产 / 落点）、开发步骤、测试规格。实现方式四行，处理只写策略；骨架写实现脉络，不写完整算法，可含 `...` 省略，不要求能编译。
 
 全部写完后跑 [references/self-check.md](references/self-check.md) 的十条自查,就地修完,然后呈报门 2。
 
