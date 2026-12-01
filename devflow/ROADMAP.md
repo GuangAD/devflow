@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-01 11:31 覆盖矩阵「落在哪」只写任务号：去掉用例号，spec 与任务契约不再跨文件同步编号；`tech-spec-template.md` 三列说明与 Review Focus 表头同步，`self-check.md` 第 4 条改「某个任务」，`task-spec-template.md` 删除「改编号要同步 spec」硬规矩。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 10:37 任务契约合并「接口」与「数据结构」两节：改为「接口与数据结构（实现骨架）」，顺序为头部三行（消费/生产/落点）→ 数据结构（类型 + 不变量，只写一次）→ 接口签名与三行注释；补方向定义（消费=用上游、生产=给下游，与 plan 依赖一致）与「出错时只写错误行为」；节号 8→7。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 10:04 去掉 brief 第 7 节的「7.1 验收条目」子标题：条目直接挂在第 7 节下；8 个文件里的「7.1」引用统一改为「第 7 节」。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 09:51 任务契约自足：`task-spec-template.md` 数据结构节改为内联最小形状 + 「定义见 spec，不得改形状」，测试规格节先抄覆盖行，硬规矩加「契约必须自足」；`implementer-prompt.md` 的「相关规格」改为默认不需要读，纪律第 9 条与头部同步；`dev/SKILL.md` 接口预检加内联一致性核对；`self-check.md` 第 3 条加契约自足性。验证：`skill-check.sh` PASS、`git diff --check` 干净。
