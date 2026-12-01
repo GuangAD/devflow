@@ -10,7 +10,7 @@
 ```
 skills/                    # 技能:工作流逻辑
 ├── dev/                   # 主入口:入口分流 + 五阶段 + 三道门 + 回退协议
-│   └── references/        #   模板:brief / tech-spec / plan / task-spec / manual-test / decisions
+│   └── references/        #   模板:brief / tech-spec / plan / task-spec / manual-test / completion-report / decisions
 │                          #   规则:slice(切片)、self-check(自查)、report(三道门呈报)、execution(阶段 4 执行机制)、intake、implementer-prompt
 ├── dev-doc/               # 知识沉淀(CONTEXT.md + DECISIONS.md + ADR)
 ├── dev-onboard/           # 项目入职:分层读懂项目,回述底图 + 抽问
@@ -81,7 +81,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 
 1. **门 1**:确认需求文档 `brief.md`——目标 · 非目标 · 反向目标 · 失败形态、选定方案（含对比表）、关键决策（你定的与我定的）、未定项、高风险清单
 2. **门 2**：确认 `spec.md`（整体实现/模块边界与依赖/模块契约/数据结构/测试策略与覆盖标准/Review Focus）+ `plan.md`（切片理由、任务与依赖）+ 全部任务契约（完成标准/涉及文件/实现方式/接口消费与生产/步骤/用例）。这些文件此时已写好在磁盘上，这段呈报只是索引
-3. **门 3**:验收最终报告——逐项验收、分层测试证据、人工测试结论、评审记录、豁免清单、提交列表、遗留事项、**我替你做过的判断**
+3. **门 3**:验收 `completion-report.md`——逐项验收、分层测试证据、人工测试结论、评审记录、豁免清单、提交列表、遗留事项、**我替你做过的判断**；会话里只给结论、路径与三个待确认项
 
 门之间的开发阶段 agent 自治:T1 开始前先做任务间接口与测试命令预检并记入 plan.md;之后按依赖拓扑序**串行**逐任务——每任务派发一个 implementer 并亲自核对验证 → 按**评审分级**决定派 `reviewer` 还是自审 → 提交与记账同一个 commit → 勾选进度。任务边界默认不停顿,只有 Critical 问题、implementer 停手、或上下文真的挤到需要换会话时才会叫你。
 
