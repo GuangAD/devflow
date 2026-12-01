@@ -148,6 +148,7 @@ pi -e git:github.com/GuangAD/devflow              # 试用不安装
 | controller | controller | dev 主流程所在的会话，只做协调：填简报、派发、验证、处置、提交。上游 superpowers 的原名 |
 | implementer | implementer | 承接单个开发任务的 subagent；只写实现、不提交、不改四层文档、不评审自己 |
 | reviewer | reviewer | 独立上下文的评审者，不接触主控会话的历史；只依据任务契约、spec.md 相关节与差异文件裁决 |
+| Critical / Important / Minor | severity | 评审发现三级：阻断级 / 应修级 / 记录级；判据与处置见 `code-review/SKILL.md`「分级与处置」 |
 | 自审 | self-review | 换一种读法重读自己的 diff，须标「非独立」；评审分级允许时使用 |
 | 记录 | ledger | 状态记录：plan.md 的开发记录与根目录 `DECISIONS.md` 的判断记录；两者分工见 CONTEXT.md |
 | 豁免 | waiver | TDD 豁免,须留痕 |
