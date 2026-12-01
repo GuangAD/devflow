@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-01 10:37 任务契约合并「接口」与「数据结构」两节：改为「接口与数据结构（实现骨架）」，顺序为头部三行（消费/生产/落点）→ 数据结构（类型 + 不变量，只写一次）→ 接口签名与三行注释；补方向定义（消费=用上游、生产=给下游，与 plan 依赖一致）与「出错时只写错误行为」；节号 8→7。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 10:04 去掉 brief 第 7 节的「7.1 验收条目」子标题：条目直接挂在第 7 节下；8 个文件里的「7.1」引用统一改为「第 7 节」。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 09:51 任务契约自足：`task-spec-template.md` 数据结构节改为内联最小形状 + 「定义见 spec，不得改形状」，测试规格节先抄覆盖行，硬规矩加「契约必须自足」；`implementer-prompt.md` 的「相关规格」改为默认不需要读，纪律第 9 条与头部同步；`dev/SKILL.md` 接口预检加内联一致性核对；`self-check.md` 第 3 条加契约自足性。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 09:47 阶段 4 上下文治理三项：implementer 报告改为写 `.review/T<n>-report.md` 并只回 15 行摘要（状态四种 / commits / 测试摘要 / 待裁决项 / 报告路径），controller 处置速查表补两行；controller 亲跑全量时输出重定向 `.review/T<n>-tests.log`，只读 tail；派发简报只贴本任务直接消费的接口与相关结论，禁止粘贴历史。验证：`skill-check.sh` PASS、`git diff --check` 干净。
