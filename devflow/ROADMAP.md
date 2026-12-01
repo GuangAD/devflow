@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-01 14:45 按单一职责拆组织形态（不改流程）：新增 `dev/references/execution.md`（完成契约、单任务派发、依赖顺序、上下文预算，SKILL 阶段 4 只留七步编排）、`report.md`（门 1/2/3 呈报）、`plan-template.md`（plan 骨架与开发记录）、`devflow/DESIGN.md`（设计取舍与维护说明）；`self-check.md` 只留自查与排版，`slice.md` 只留切片规则，`README.md` 只留使用说明，`CONTEXT.md` 的上下文预算词条改为指针；`skill-check.sh` 旧文件名白名单放行 plan-template。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:34 术语表补评审发现分级：`CONTEXT.md` 新增「评审发现分级（severity）」词条（三级 + 方案性偏离 + 判据），`devflow/README.md` 术语表加 Critical / Important / Minor 一行。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:27 去掉实现形态三档，统一为单任务派发：每任务一个 implementer，简报指名、报告写文件、串行推进；删除 L1/L2/L3 判据与常驻实现者；开发记录「形态」字段改「实现者」；`dev/SKILL.md`、`implementer-prompt.md`、`slice.md`、`dev-resume`、`CONTEXT.md`、`devflow/README.md` 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 13:05 任务契约「接口与数据结构」改为实现骨架：显示类型、常量、状态、函数或类骨架（关键变量、分支、循环、返回值），可含 `...` 省略、不要求编译、语言与项目一致；三行注释放函数上方；「实现方式」的「处理」改为一句策略，步骤只写在骨架里。验证：`skill-check.sh` PASS、围栏成对、`git diff --check` 干净。

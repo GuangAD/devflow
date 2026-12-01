@@ -39,7 +39,7 @@ echo "== 3. 已删除的旧文件名残留 =="
 old=0
 stale=$(grep -rn "design-template\|spec-template\|plan-template\|design-checklist" \
     --include="*.md" "$SKILLS" "$PROMPTS" 2>/dev/null \
-    | grep -v "tech-spec-template\|task-spec-template")
+    | grep -v "tech-spec-template\|task-spec-template\|plan-template")
 if [ -n "$stale" ]; then
   echo "$stale"
   old=1
