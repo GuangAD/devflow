@@ -40,7 +40,7 @@ description: 主开发工作流入口(dev workflow):接到需求(intake) → 判
 
 按 [references/tech-spec-template.md](references/tech-spec-template.md) 写 `spec.md`——整体实现（含按需流程图）、模块边界与依赖、模块契约、数据结构、技术选型、测试策略与覆盖标准、Review Focus。不设篇幅上限。
 
-**形成方式**：只从 `brief.md` 取输入（7.1 验收、第 9 节标「留给 spec」的高风险项、第 4 节约束、第 5 节 `[我]` 决策）；先读相关模块、现有测试与约定，再动笔。spec 是切片的上游：模块边界、seam 与覆盖标准在这里定完，阶段 3 才有依据。
+**形成方式**：只从 `brief.md` 取输入（第 7 节验收、第 9 节标「留给 spec」的高风险项、第 4 节约束、第 5 节 `[我]` 决策）；先读相关模块、现有测试与约定，再动笔。spec 是切片的上游：模块边界、seam 与覆盖标准在这里定完，阶段 3 才有依据。
 
 ## 阶段 3:切片与任务契约
 
@@ -137,10 +137,10 @@ description: 主开发工作流入口(dev workflow):接到需求(intake) → 判
 
 1. **跑全量验证。** 全量测试、typecheck、lint、构建、E2E 各跑一次；任何一项红了就报失败项，不给后续选项。
 
-**生成人工测试清单**：按 [references/manual-test-template.md](references/manual-test-template.md) 汇总任务契约的人工测试分组与 `brief.md` 第 7.1 节里自动化覆盖不了的验收项，写 `manual-test.md`，准备环境与测试数据，交用户执行。用户测完回填「实际 / 结论」，未执行的标「待用户验证」。
+**生成人工测试清单**：按 [references/manual-test-template.md](references/manual-test-template.md) 汇总任务契约的人工测试分组与 `brief.md` 第 7 节里自动化覆盖不了的验收项，写 `manual-test.md`，准备环境与测试数据，交用户执行。用户测完回填「实际 / 结论」，未执行的标「待用户验证」。
 2. **整特性终审**:按 `code-review` 的「整特性终审」执行。给 reviewer 的输入是**seam 导航包**（跨任务 seam 清单 + 覆盖矩阵 + 挂起 Minor 清单 + 四层测试结果与人工测试结论），而非全量 diff；完整 diff 保留可查，但不要求从头重读。有发现→派**一个**修复代理带完整清单,修完做**一次**范围收窄的复审,不搞第二波。
 3. **最终报告**,八块:
-   - `brief.md` 第 7.1 节验收逐项结果(通过 / 未验证 / 本机不可达,不可达不许用替代测试假装修好)
+   - `brief.md` 第 7 节验收逐项结果(通过 / 未验证 / 本机不可达,不可达不许用替代测试假装修好)
    - **分层测试证据**:四层各一行——模块内单测 n/n 绿、模块间集成 n/n 绿、E2E n/n 或不可达、人工测试 n 项(通过 / 失败 / 待用户验证,详见 `manual-test.md`)。不适用的写「不适用 + 理由」
    - 各任务评审记录
    - TDD 豁免清单
