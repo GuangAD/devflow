@@ -18,6 +18,9 @@
 
 ## 已完成
 
+- 2026-12-01 01:47 阶段 4 上下文治理三项：implementer 报告改为写 `.review/T<n>-report.md` 并只回 15 行摘要（状态四种 / commits / 测试摘要 / 待裁决项 / 报告路径），controller 处置速查表补两行；controller 亲跑全量时输出重定向 `.review/T<n>-tests.log`，只读 tail；派发简报只贴本任务直接消费的接口与相关结论，禁止粘贴历史。验证：`skill-check.sh` PASS、`git diff --check` 干净。
+- 2026-12-01 01:03 修复轮与挂起：`dev/SKILL.md` 步 5 改为按轮次处置（Minor 不进轮 / Critical·Important·确认的 ⚠️ 进轮 / 两轮上限 / 三选一裁决：挂起-挂起-升级），门 3 遗留项改为「挂起项 + Minor」；`code-review/SKILL.md` 复审末句同步；`slice.md` 评审字段加轮次与未闭合项；`CONTEXT.md` 加「挂起（parked）」词条。验证：`skill-check.sh` PASS、`git diff --check` 干净。
+- 2026-12-01 00:54 阶段 4 完成契约：`dev/SKILL.md` 新增「完成契约」六条（测试存在并跑过 / 最终验证通过 / Expected 逐条对照 / 偏离有裁决 / 评审闭合 / 改动不越界），步 3、5、6 加引用；`slice.md` 开发记录新增「裁决」字段与示例，与「变更登记」分开；`verification/SKILL.md` 加任务边界指针；`CONTEXT.md` 加词条。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 09:45 门 2 呈报改按三个决策组织：边界对不对 / 切得对不对 / 测得够不够，五个问题挂到对应决策下，附索引与十条自查结果；`self-check.md` 与 `dev/SKILL.md` 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-11-30 09:34 spec 先于切片：新增 ADR-0008；`dev/SKILL.md` 阶段 2/3 对调（技术规格在前，切片与契约在后）；`tech-spec-template.md` 重排七节并加「怎么写：六步」、模块边界与依赖、模块契约表、Review Focus；`slice.md` 输入改 `spec.md`、plan 加「切片理由」与元数据分工；`task-spec-template.md` 删重复的「依赖」「测试层」头部，新增「完成标准」「涉及文件」，接口拆消费 / 生产 / 落点；`self-check.md` 第 3 条改模块契约、第 4 条加第 9 节来源、门 2 呈报加完成标准与 Review Focus；`code-review`、`implementer-prompt.md`、`dev-resume`、`intake.md`、`CONTEXT.md`、`devflow/README.md` 同步；`analysis/16` 追加第十八节。验证：`skill-check.sh` PASS、`git diff --check` 干净、模板围栏成对。
 - 2026-11-30 08:39 brief 结构修订：`brief-template.md` 骨架与逐节要求改为九节（加反向目标、方案对比表、高风险清单；删 7.2；第 8 节三条判据）；`self-check.md` 第 7 条改为接缝追验收或高风险项，门 1 呈报加高风险清单、授权项判据、完整档构建者预读；`tech-spec-template.md` 覆盖标准加测试策略与先例；`dev/SKILL.md` 门 1 与 `CONTEXT.md` brief/spec/seam 词条、`devflow/README.md` 同步；`analysis/16` 追加第十七节。验证：`skill-check.sh` PASS、`git diff --check` 干净。
