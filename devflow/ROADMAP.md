@@ -18,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-02 08:49 阶段 2 读代码求证写具体：tech-spec 六步第 2 步改为读四样（相关模块、现有测试、数据结构、项目约定）并写明各决定哪一节，`dev/SKILL.md` 阶段 2 的形成方式指向该步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 17:46 brief 第 1 节新增可选「相关现状」：一两句写现有实现的模块级位置与约束，不写文件路径与签名，给阶段 2 一条线索；intake 回述的「查到的相关现状」要求落进本节，CONTEXT 词条同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:55 发布 v4.2.0（起点 v4.1.2）：内容为门 2 产出重构与阶段 4 执行机制——spec 先于切片（ADR-0008）、spec 七节与覆盖标准按主测层分组、任务契约自足与实现骨架、完成契约与修复轮、单任务派发、按单一职责拆分（execution / report / plan-template / DESIGN）、新增 completion-report；`package.json` 4.1.2 → 4.2.0，两份 README 安装 ref 同步 @v4.2.0；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-01 14:53 新增完成报告：`dev/references/completion-report-template.md`（九块：结论 / 验收逐项 / 分层证据 / 任务完成 / 人工结论 / 判断 / 遗留与风险 / 提交 / 文档变动），阶段 5 生成 `completion-report.md`；门 3 呈报改为摘要（结论 + 路径 + 三个待确认项）；SKILL、README、DESIGN 同步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
