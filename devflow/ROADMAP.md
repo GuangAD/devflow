@@ -2,11 +2,8 @@
 
 ## 当前阶段
 
-**v4.2.1 已发布**（2026-12-02，起点 v4.2.0）。本轮收尾：brief 第 1 节加可选相关现状、阶段 2 读代码求证写具体、intake 加行为的影响面。
+**v4.3.0 已发布**（2026-12-02，起点 v4.2.1）。本轮主题：事项层——入口判据从「能不能各自说清目标与验收」换成「会不会分别验收、分别上线、分别回滚」；一个需求里的多个交付点用 `I1` / `I2` 编号，只加文档条目，不加文件、不加门。
 
-**进行中 · 事项层（文档已改，未发版）**：入口判据从「能不能各自说清目标与验收」换成「会不会分别验收、分别上线、分别回滚」；一个需求里的多个交付点用 `I1` / `I2` 编号，只加文档条目，不加文件、不加门。
-
-改动八处：`dev/SKILL.md` 入口表、`intake.md` 拆分节与回述结果表、`brief-template.md` 第 2 节、`plan-template.md` 任务行与提交分组、`slice.md` 硬规矩、`report.md` 门 1 / 门 2 / 门 3、`self-check.md` 第 1 条、`task-spec-template.md` 事项号，另加 `CONTEXT.md` 的「事项（item）」词条。
 
 下一步两条，都未开工：
 
@@ -19,6 +16,7 @@
 
 ## 已完成
 
+- 2026-12-02 17:56 发布 v4.3.0（起点 v4.2.1）：内容为事项层——入口判据从「能不能各自说清目标与验收」换成「会不会分别验收、分别上线、分别回滚」，一个需求里的多个交付点用 `I1` / `I2` 编号（清单 / 切片 / 提交分组三处承载），改八份技能文档加 `CONTEXT.md` 词条，只加文档条目、不加文件与门；`package.json` 4.2.1 → 4.3.0，两份 README 安装 ref 同步 @v4.3.0；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、十份文件 `w/crlf` 无混合行尾。
 - 2026-12-02 14:05 发布 v4.2.1（起点 v4.2.0）：内容为 brief 第 1 节加可选相关现状（阶段 0 读到的模块级位置与约束落盘给阶段 2）、阶段 2 读代码求证写具体（读四样并对应 spec 各节）、intake 加行为的影响面（同一规则多处表达逐处判断）；`package.json` 4.2.0 → 4.2.1，两份 README 安装 ref 同步 @v4.2.1；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-02 14:00 intake 新增「行为的影响面」：改变用户可观察行为的需求，先查该行为在系统里有几处表达，逐处判断同一规则还是有意区分，清单在回述或汇报里给用户；dev/SKILL 阶段 0 加指针。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-02 08:49 阶段 2 读代码求证写具体：tech-spec 六步第 2 步改为读四样（相关模块、现有测试、数据结构、项目约定）并写明各决定哪一节，`dev/SKILL.md` 阶段 2 的形成方式指向该步。验证：`skill-check.sh` PASS、`git diff --check` 干净。
@@ -195,7 +193,7 @@
 
 ## 最近验证
 
-- 2026-12-02 09:54 事项层修订核查：`skill-check.sh` 全项 PASS；`git diff --check` 干净；十份改动文件 `git ls-files --eol` 全为 `w/crlf`（无混合行尾）；「几件独立的事 / 不混进同一份 brief」在技能与提示词内零残留（仅新判据行保留「拆开排序」）；入口表八行单元格宽度对齐（94 / 122）；事项口径在 `SKILL.md` 入口表、`intake.md` 拆分节与回述结果表、`brief-template.md` 第 2 节、`plan-template.md` 提交分组、`slice.md` 硬规矩、`report.md` 门 1/2/3、`self-check.md` 第 1 条、`task-spec-template.md` 事项号、`CONTEXT.md` 词条九处互不矛盾。人工核对通过。
+- 2026-12-02 17:54 事项层修订核查：`skill-check.sh` 全项 PASS；`git diff --check` 干净；十份改动文件 `git ls-files --eol` 全为 `w/crlf`（无混合行尾）；「几件独立的事 / 不混进同一份 brief」在技能与提示词内零残留（仅新判据行保留「拆开排序」）；入口表八行单元格宽度对齐（94 / 122）；事项口径在 `SKILL.md` 入口表、`intake.md` 拆分节与回述结果表、`brief-template.md` 第 2 节、`plan-template.md` 提交分组、`slice.md` 硬规矩、`report.md` 门 1/2/3、`self-check.md` 第 1 条、`task-spec-template.md` 事项号、`CONTEXT.md` 词条九处互不矛盾。人工核对通过。
 - 2026-11-30 17:34 spec 先于切片核查：阶段顺序与 ADR-0008 一致；「接口面清单」在 devflow 与 CONTEXT 零残留（analysis 与 ADR 历史除外）；`skill-check.sh` PASS；`git diff --check` 干净；三份模板代码围栏成对。人工核对通过。
 - 2026-11-30 16:39 brief 结构修订核查：九节骨架与逐节要求一致；`7.2` 残留仅剩 intake 的完整档信号；`self-check.md` 第 7 条与 `brief-template.md` 第 9 节口径一致；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-11-30 15:45 入口分类修正核查：判断顺序与四类入口在 `dev/SKILL.md`、`intake.md`、`CONTEXT.md`、README 四处一致；「直接做」残留仅剩动词用法；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
