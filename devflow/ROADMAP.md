@@ -1,6 +1,7 @@
 # ROADMAP
 
 ## 当前阶段
+
 **2026-11-30 spec 先于切片**（文档已改，未发版）。上一主题：brief 结构修订。
 
 起因：阶段顺序是「切片 → spec → 契约」，而上游两家（superpowers design doc → writing-plans；skills to-spec → to-tickets）都是规格先、切片后；切片时没有模块边界与 seam 作依据。
@@ -175,6 +176,7 @@
 - 2026-10-13 10:33 发布 v3.3.0(起点 v3.2.3):内容即上方 DESIGN.md 支持条目;实项目首验(pi-notes 便签板,77 用例全过)见「最近验证」,婉拒留痕与静默行两分支待补测;安装 ref 同步根 README 与 devflow/README(@v3.2.1 → @v3.3.0);tag 沿用附注约定
 
 ## 进行中
+
 无。
 
 ## 待办
