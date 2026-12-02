@@ -2,20 +2,16 @@
 
 ## 当前阶段
 
-**2026-11-30 spec 先于切片**（文档已改，未发版）。上一主题：brief 结构修订。
+**v4.2.1 已发布**（2026-12-02，起点 v4.2.0）。本轮收尾：brief 第 1 节加可选相关现状、阶段 2 读代码求证写具体、intake 加行为的影响面。
 
-起因：阶段顺序是「切片 → spec → 契约」，而上游两家（superpowers design doc → writing-plans；skills to-spec → to-tickets）都是规格先、切片后；切片时没有模块边界与 seam 作依据。
+下一步两条，都未开工：
 
-核心变化：
-
-- 阶段顺序改为 `brief → spec → 切片 plan → 契约 tasks → 门 2`（ADR-0008）。
-- `spec.md` 七节：整体实现（含流程图）/ 模块边界与依赖 / 模块契约 / 数据结构 / 选型 / 测试策略与覆盖标准 / Review Focus。
-- spec 形成六步：取输入（只来自 brief）→ 读代码 → 定整体 → 定模块与 seam → 写实现决策 → 写测试决策 → 三问自查。
-- 切片归 `plan.md` 并加「切片理由」；任务元数据只写这里，契约头部只写「对应 plan.md 的 T<n>」。
-- 任务契约新增「完成标准」「涉及文件」，接口节拆消费 / 生产 / 落点。
-- 接口面清单改名「模块契约」，加消费方 / 生产方两列。
-
-下一步：在 `pi-dev-flow-demo` 重跑同一需求，核对：是否先写 spec、切片是否引用模块边界、门 2 呈报是否含 Review Focus。
+1. **实跑验证**：在 `pi-dev-flow-demo` 或真实项目跑一次完整流程，核对门 1 是否停、spec 是否先于切片、门 2 三个决策、完成契约是否卡住记账、契约是否自足不读 spec。
+2. **通用化评估**（待讨论）：目标是任意 agent 可用。已确认的结论：
+   - 放 `~/.agents/skills/` 只解决「发现与格式」——Agent Skills 开放格式（`SKILL.md` + `references/`）；Codex、Cursor 直接读 `.agents/skills`，Claude Code 读 `.claude/skills`，需 skills CLI 同步链接。
+   - 不解决「工具能力与入口」：`context_usage`、subagent 派发、hashline 编辑是 pi 特有；`/dev` 等命令是 pi prompt。
+   - 改造清单（未做）：工具名抽象成能力名（读上下文占比 / 派发子代理 / 读写文件）、`adapters/`（pi / claude-code / codex / cursor）、`core/start-prompt.md` 启动提示词、安装时用 skills CLI 同步。
+   - 参考：agentskills.io 规范、vercel-labs/skills 的 `.agents/skills` 规范源与各 agent 链接。
 
 ## 已完成
 
