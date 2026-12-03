@@ -4,6 +4,8 @@
 
 **v4.3.0 已发布**（2026-12-02，起点 v4.2.1）。本轮主题：事项层——入口判据从「能不能各自说清目标与验收」换成「会不会分别验收、分别上线、分别回滚」；一个需求里的多个交付点用 `I1` / `I2` 编号，只加文档条目，不加文件、不加门。
 
+**未发版 · 接口描述修订（方案 B）**：任务契约新增「HTTP 端点契约」小节；自查第 3 条改双向（表缺行时补表、不删契约）；切片加端点反查；门 2 呈报加接口对齐表；阶段 4 接口预检加端点承接核对。
+
 
 下一步两条，都未开工：
 
@@ -16,6 +18,7 @@
 
 ## 已完成
 
+- 2026-12-03 08:54 接口描述修订（方案 B）：`task-spec-template.md` 新增「HTTP 端点契约」小节模板（一端点一小节、四要素、JSON 示例值，禁记号式响应列 / 集中 DTO 节 / 跨文档引用），硬规矩补三条（表缺行先补表不许删契约、同一接口一种叫法、自足判定单位是接口、示例值用明示假值）；成功与失败统一为同一响应形式（`- 响应 <状态码>：` 换行给 JSON body，两边都给真实值，禁用「成功给 JSON、失败只写 code」），自查第 2 条同步加这一项检查；`self-check.md` 第 3 条改双向并加「功能 → 表」，第 2 条补形状与叫法检查；`slice.md` 加端点反查；`report.md` 门 2 加接口对齐表；`dev/SKILL.md` 阶段 4 预检加端点承接核对；`CONTEXT.md` 加「端点契约」词条。验证：`skill-check.sh` PASS、`git diff --check` 干净、六份文件 `w/crlf`、模板围栏成对（`task-spec-template.md` 24 个）。
 - 2026-12-02 17:56 发布 v4.3.0（起点 v4.2.1）：内容为事项层——入口判据从「能不能各自说清目标与验收」换成「会不会分别验收、分别上线、分别回滚」，一个需求里的多个交付点用 `I1` / `I2` 编号（清单 / 切片 / 提交分组三处承载），改八份技能文档加 `CONTEXT.md` 词条，只加文档条目、不加文件与门；`package.json` 4.2.1 → 4.3.0，两份 README 安装 ref 同步 @v4.3.0；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、十份文件 `w/crlf` 无混合行尾。
 - 2026-12-02 14:05 发布 v4.2.1（起点 v4.2.0）：内容为 brief 第 1 节加可选相关现状（阶段 0 读到的模块级位置与约束落盘给阶段 2）、阶段 2 读代码求证写具体（读四样并对应 spec 各节）、intake 加行为的影响面（同一规则多处表达逐处判断）；`package.json` 4.2.0 → 4.2.1，两份 README 安装 ref 同步 @v4.2.1；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净。
 - 2026-12-02 14:00 intake 新增「行为的影响面」：改变用户可观察行为的需求，先查该行为在系统里有几处表达，逐处判断同一规则还是有意区分，清单在回述或汇报里给用户；dev/SKILL 阶段 0 加指针。验证：`skill-check.sh` PASS、`git diff --check` 干净。
@@ -193,6 +196,10 @@
 
 ## 最近验证
 
+- 2026-12-03 09:22 契约头部改列表核查：`task-spec-template.md` 的「节头部三行」由 `text` 代码块改为列表——代码块不换行，接口一多就横向滚动；写法规约同步（按模块分组、一行一个模块、接口名加反引号、备注用括号跟后面、同模块超 6 个再拆行）。实测项目六份契约全部转换：`T1`–`T6` 的 `text` 块残留 0、旧「消费:」冒号格式残留 0。验证：`skill-check.sh` PASS、两侧 `git diff --check` 干净、六份契约围栏全偶数（4 / 8 / 72 / 6 / 2 / 2）、模板围栏 22 个成对。人工核对通过。
+- 2026-12-03 09:17 可空字段声明核查：`task-spec-template.md` 加规则——有 body 的响应必须跟一行「可空字段」（无则写「无可空字段」），区分 `null` / 字段缺省 / 空数组三种空；统一错误体与 `accept` 的 `kind` 体在清单开头声明一次即可，条目内不逐条重复。`self-check.md` 第 2 条加「有 body 的响应是否回答可空性」；`CONTEXT.md` 端点契约词条同步。实测项目 `tasks/T3.md` 补 8 条成功响应的可空声明，清单开头补两处字段非空说明；实测挖出的真实缺口：`GET /api/me` 的 `role` 服务端类型为 `MemberRole | null`、契约示例写 `admin`、客户端类型写死非空，正确性只靠 `ensureDefault` 保证成员身份这一未写下的不变量 —— 现已在契约中写明。验证：`skill-check.sh` PASS、两侧 `git diff --check` 干净、19 个响应 JSON 块中 12 个非错误体全部覆盖（8 条「可空字段」行 + 4 条 `kind` 体由清单开头声明）、请求 body 块不计入、`T3.md` 围栏 74 个成对。人工核对通过。
+- 2026-12-03 09:10 响应形式统一核查：模板四要素第 4 条改为「响应：一行一个状态码，下一行给该响应的 JSON body」，补「成功与失败同一形式」一段，禁用清单加「成功给 JSON、失败只写 code」；`self-check.md` 第 2 条改为「成功与失败的响应是否同一形式」；`CONTEXT.md` 端点契约词条同步。实测项目 `pi-dev-flow-pref/v2` 的 `tasks/T3.md` 端点契约整节重写：11 个端点、33 条响应，每条状态码一行 + JSON body，错误 message 取自服务端实现（`invalid_email` / `not_admin` / `not_member` / `not_pending` / `not_found` / `invalid_name` / `invalid_code` / `unauthorized`），`accept` 四条分支保留 `{ "result": { "kind" } }` 例外。验证：`skill-check.sh` PASS、两侧 `git diff --check` 干净、`T3.md` 围栏 74 个成对、旧写法（`^\s*- (失败|成功)`）残留为零、spec 21 行接口全部被契约列名。人工核对通过。
+- 2026-12-03 08:54 接口描述修订核查：`skill-check.sh` 全项 PASS（`dev/SKILL.md` 15,757 字节 < 20,000）；`git diff --check` 干净；六份改动文件 `w/crlf`；`task-spec-template.md` 围栏 24 个成对；单向规则残留检查——「本节出现的每个接口」已带补表方向，「每个接口都在模块契约」仅剩小标题，正文两条方向齐全；「端点反查」在三处落地（`slice.md` 硬规矩、`SKILL.md` 阶段 4 预检、`self-check.md` 第 3 条）；禁用写法（记号式响应列 / 集中 DTO 节 / 跨文档引用）在模板与自查中口径一致。人工核对通过。
 - 2026-12-02 17:54 事项层修订核查：`skill-check.sh` 全项 PASS；`git diff --check` 干净；十份改动文件 `git ls-files --eol` 全为 `w/crlf`（无混合行尾）；「几件独立的事 / 不混进同一份 brief」在技能与提示词内零残留（仅新判据行保留「拆开排序」）；入口表八行单元格宽度对齐（94 / 122）；事项口径在 `SKILL.md` 入口表、`intake.md` 拆分节与回述结果表、`brief-template.md` 第 2 节、`plan-template.md` 提交分组、`slice.md` 硬规矩、`report.md` 门 1/2/3、`self-check.md` 第 1 条、`task-spec-template.md` 事项号、`CONTEXT.md` 词条九处互不矛盾。人工核对通过。
 - 2026-11-30 17:34 spec 先于切片核查：阶段顺序与 ADR-0008 一致；「接口面清单」在 devflow 与 CONTEXT 零残留（analysis 与 ADR 历史除外）；`skill-check.sh` PASS；`git diff --check` 干净；三份模板代码围栏成对。人工核对通过。
 - 2026-11-30 16:39 brief 结构修订核查：九节骨架与逐节要求一致；`7.2` 残留仅剩 intake 的完整档信号；`self-check.md` 第 7 条与 `brief-template.md` 第 9 节口径一致；`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
