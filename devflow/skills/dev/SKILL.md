@@ -91,7 +91,7 @@ description: 主开发工作流入口(dev workflow):接到需求(intake) → 判
 
 1. **跑全量验证。** 全量测试、typecheck、lint、构建、E2E 各跑一次；任何一项红了就报失败项，不给后续选项。
 
-**生成人工测试清单**：按 [references/manual-test-template.md](references/manual-test-template.md) 汇总任务契约的人工测试分组与 `brief.md` 第 7 节里自动化覆盖不了的验收项，写 `manual-test.md`，准备环境与测试数据，交用户执行。用户测完回填「实际 / 结论」，未执行的标「待用户验证」。2. **整特性终审**:按 `code-review` 的「整特性终审」执行。给 reviewer 的输入是**seam 导航包**（跨任务 seam 清单 + 覆盖矩阵 + 挂起 Minor 清单 + 四层测试结果与人工测试结论），而非全量 diff；完整 diff 保留可查，但不要求从头重读。有发现→派**一个**修复代理带完整清单,修完做**一次**范围收窄的复审,不搞第二波。3. **最终报告**:按 [references/completion-report-template.md](references/completion-report-template.md) 写 `completion-report.md`(与 `manual-test.md` 同目录),再按 [references/report.md](references/report.md) 的「门 3 呈报」给摘要。
+**生成人工测试清单**：按 [references/manual-test-template.md](references/manual-test-template.md) 汇总任务契约的人工测试分组与 `brief.md` 第 7 节里自动化覆盖不了的验收项，写 `manual-test.md`，准备环境与测试数据，交用户执行。每条是一个可勾选项：用户点勾即通过，不通过保持未勾并回填「实际 / 结论」，未执行的标「待用户验证」。2. **整特性终审**:按 `code-review` 的「整特性终审」执行。给 reviewer 的输入是**seam 导航包**（跨任务 seam 清单 + 覆盖矩阵 + 挂起 Minor 清单 + 四层测试结果与人工测试结论），而非全量 diff；完整 diff 保留可查，但不要求从头重读。有发现→派**一个**修复代理带完整清单,修完做**一次**范围收窄的复审,不搞第二波。3. **最终报告**:按 [references/completion-report-template.md](references/completion-report-template.md) 写 `completion-report.md`(与 `manual-test.md` 同目录),再按 [references/report.md](references/report.md) 的「门 3 呈报」给摘要。
 
 4. **门 3**:停下等确认。报告只报状态,不下「全部通过」的总结论——有些验收项根本没验过。
 5. 收尾：清 `.review/` 目录、**对账**（本次已写入的 `CONTEXT.md` 词条、ADR 与 `DECISIONS.md` 条目，清单与文件实况不符先补齐说明）、处理开发记录(过长时折叠为摘要并注明完整记录见 git 历史)、提交。完成报告已在第 3 步生成，不另写总结。
