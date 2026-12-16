@@ -8,3 +8,4 @@ pi-config-*.tgz
 .codex/
 .pi/projects/
 .pi/extensions/
+**/.review/

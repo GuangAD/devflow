@@ -1,5 +1,6 @@
 # 2026-11-01 工作流重设计定稿
 
+> 已被 [18-acceptance-driven-workflow.md](18-acceptance-driven-workflow.md) 取代；本文保留为历史设计。
 > 取代 [03-distilled-workflow-design.md](03-distilled-workflow-design.md)。
 > **技能文档是唯一契约**（`devflow/skills/`）；本文只记「为什么是这样」与每个决定的落点，不复制契约内容。
 > 讨论全过程见 [15-workflow-redesign-discussion.md](15-workflow-redesign-discussion.md)。

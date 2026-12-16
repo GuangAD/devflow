@@ -2,20 +2,15 @@
 
 ## 当前阶段
 
-**v4.3.3 已发布**（2026-12-04，起点 v4.3.2）。本轮主题：清单可读性与可勾选——约束 / 决策 / 验收 / 完成标准 / 完成报告判断项改有序列表（判据：会被别处按条回指才编号，写进 `self-check.md` 第 9 条）；人工测试清单由六列表改为 `- [ ]` 任务列表，通过由用户点勾判定，汇总口径改为已勾选 / 未勾选。
+**验收驱动结构性重构已实现并完成一轮外部实跑（Rust + GPUI streak），尚未发布。** 默认产物调整为 `requirements.md` / `plan.md` / `run.md` / `result.md`，门 3 另交付 `manual-test.md` 与 `implementation.md`；新增显式 phase、批准哈希、滚动计划、风险分级执行、按需求隔离的临时评审目录和零依赖工作流检查器。实跑后补齐门 3 人工测试文档 `manual-test.md` 与实现说明 `implementation.md`（模板、门 3 强制交付、result 引用与检查器校验、Mermaid 主图/需用时序图），并明确人工项未执行时相关 AC 不得标「通过」；`run.md` 的耗时账强制记录阶段与任务耗时（实现 / 验证 / 评审与修复分列），`result.md` 输出耗时摘要。
 
-上一主题：可读性修正（`v4.3.2`）——brief 第 2 节多事项目标由五列表改按事项分块，验收只给条数与第 7 节指针。
+已完成的静态与回归证据：扩展 14 项测试通过，工作流检查器 29 项测试通过，`skill-check.sh` PASS。上述结果不代替真实任务验收。
 
+下一步：
 
-下一步两条，都未开工：
-
-1. **实跑验证**：在 `pi-dev-flow-demo` 或真实项目跑一次完整流程，核对门 1 是否停、spec 是否先于切片、门 2 三个决策、完成契约是否卡住记账、契约是否自足不读 spec。
-2. **通用化评估**（待讨论）：目标是任意 agent 可用。已确认的结论：
-   - 放 `~/.agents/skills/` 只解决「发现与格式」——Agent Skills 开放格式（`SKILL.md` + `references/`）；Codex、Cursor 直接读 `.agents/skills`，Claude Code 读 `.claude/skills`，需 skills CLI 同步链接。
-   - 不解决「工具能力与入口」：`context_usage`、subagent 派发、hashline 编辑是 pi 特有；`/dev` 等命令是 pi prompt。
-   - 改造清单（未做）：工具名抽象成能力名（读上下文占比 / 派发子代理 / 读写文件）、`adapters/`（pi / claude-code / codex / cursor）、`core/start-prompt.md` 启动提示词、安装时用 skills CLI 同步。
-   - 参考：agentskills.io 规范、vercel-labs/skills 的 `.agents/skills` 规范源与各 agent 链接。
-
+1. 用户已在 `pi-rust-streak` 完成一轮外部实跑（门 1/门 2 停下获批、T1~T4、整特性终审、门 3 待验收）。暴露出的人工测试文档缺失已修复；TDD 倒序（写完实现再补桩造红）、修复后未复审、AC 部分验证标「通过」等待下一轮复核。
+2. 实跑后修正发现的问题；独立 reviewer、大型需求滚动细化和 worktree 并行未实测前保持「未验证」。
+3. 通用化评估仍待讨论：pi 特有工具、subagent、hashline 与 prompt 入口不因本次重构自动具备跨 agent 能力。
 ## 已完成
 
 - 2026-12-04 15:38 发布 v4.3.3（起点 v4.3.2）：内容为三轮清单可读性改动——约束 / 决策 / 验收改有序列表（`531d7d6`）；有序列表范围补到非目标 / 反向目标 / 失败形态、授权项、任务完成标准、完成报告判断项，并把「会被别处按条回指才编号」判据写进 `self-check.md` 第 9 条（`1120539`）；人工测试清单由六列表改 `- [ ]` 任务列表，勾选即通过，汇总口径改为已勾选 / 未勾选，`SKILL.md` 阶段 5 与完成报告第 5 节同步（`08e86e3`）；`package.json` 4.3.2 → 4.3.3，两份 README 安装 ref 同步 @v4.3.3；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、模板围栏偶数。
@@ -199,6 +194,11 @@
 
 ## 最近验证
 
+- 2026-12-16 09:30 耗时账接入工作流：`run.md` 模板新增「耗时账」（阶段：需求与门 1 / 计划与门 2 / 实现 / 最终验证与终审 / 人工验收与门 3，含 ISO 8601 带时区的起止时间、总耗时、用户等待、执行耗时；任务：每任务实现 / 验证 / 评审与修复分列并合计）；`execution.md` 与 `dev/SKILL.md` 定义口径和各阶段打点；`result.md` 新增「耗时摘要」，`acceptance.md` 门 3 呈报同步；`workflow-check.mjs` 门 3 校验 run.md 耗时账（阶段 + 任务分节）与 result.md 耗时摘要，新增 3 项回归测试先红后绿；README/DESIGN/CONTEXT/analysis/真实任务场景/skill-check 同步。验证：`npm run check` 通过（context-meter 14 项、workflow-check 29 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 通过。
+- 2026-12-16 09:12 门 2 前置实现蓝图：`templates/plan.md` 新增「3. 实现蓝图与关键机制」（目标 Mermaid 图/状态所有权/机制不变量与方案代价/取舍与适用前提/人工验收草案），后续节号顺延；`planning.md` 与 `dev/SKILL.md` 要求门 2 确认并在突破蓝图/机制时回门 2；门 3 的 `templates/implementation.md` 收紧为对照批准蓝图写实际差异、机制落点与证据、新增限制/偏离与判断点，不重复已批准设计；`acceptance.md` 同步；README/DESIGN/CONTEXT/analysis/root README/真实任务场景与 skill-check 同步。验证：`npm run check` 通过（context-meter 14 项、workflow-check 26 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 通过。
+- 2026-12-16 09:06 新增门 3 实现说明 `implementation.md`：新增 `devflow/skills/dev/references/templates/implementation.md`（一眼结论与范围、需要用户判断的点不限条数并按后果排序+「先看这一条」、Mermaid 结构与数据流主图+图注、关键机制与不变量表+必要时序图、取舍与适用前提、偏离、未验证/风险/证据入口）；`acceptance.md`、`dev/SKILL.md`、`templates/result.md`、`README/DESIGN/CONTEXT/analysis/root README/真实任务场景` 接入：门 3 前标准路径必须生成、`result.md` 引用它、门 3 呈报给出路径与「先看这一条」；`workflow-check.mjs` 在门 3 校验文件存在、非空、被 result 引用，新增 3 项回归测试先红后绿；`skill-check.sh` 增加模板与 Mermaid 关键标记检查；检查器修复「非全部通过时因『T1~T4 全部完成』或『尚未全部通过』误报」，补 2 项测试。验证：`npm run check` 通过（context-meter 14 项、workflow-check 26 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 通过。
+- 2026-12-16 08:14 补齐门 3 人工测试文档：新增 `devflow/skills/dev/references/templates/manual-test.md`（准备/步骤/预期/`- [ ]` 勾选项/实际与结论回填/不能自动化原因/结果汇总）；`acceptance.md`、`dev/SKILL.md`、`templates/result.md`、`planning.md`、`templates/plan.md` 明确门 3 前生成 `<计划目录>/manual-test.md`、人工项未执行或未通过时相关 AC 不得标「通过」；`workflow-check.mjs` 在门 3 校验人工测试行引用与文件存在（不适用时不要求），新增 3 项人工测试校验回归测试先红后绿；随后修检查器误报：非全部通过时不再因「T1~T4 全部完成」或已加否定的「尚未全部通过」报错，仅拦未加否定的「全部通过」宣称，补 2 项回归测试先红后绿；`skill-check.sh` 增加模板与引用检查；README/DESIGN/CONTEXT/analysis 同步。验证：`npm run check` 通过（context-meter 14 项、workflow-check 23 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 通过。
+- 2026-12-14 01:01 验收驱动工作流重构验证：`npm run check` 通过，含 context-meter 14 项与 workflow-check 18 项；`node --check devflow/src/workflow-check.mjs`、`bash -n devflow/tests/skill-check.sh`、`git diff --check` 均通过。审查中补出 `draft-plan` 在 plan 未创建时误报缺失的边界，新增回归用例并确认红转绿；同时消除任务 commit 自指哈希的记录矛盾。外部真实项目与独立 reviewer 尚未实跑，测试任务已写入 `tests/real-task-scenario.md`，不计入已完成验证。
 - 2026-12-03 15:04 人工测试清单改可勾选核查：`manual-test-template.md` 的清单由六列表改为任务列表——每条 `- [ ]` 一个可勾选项，下接关联验收 / 步骤（有序子项）/ 预期 / 实际 / 结论；通过由用户点勾判定，不通过保持未勾并在实际与结论里写现象与定位；汇总口径改为「已勾选 n / 未勾选 n（其中失败 n、未执行 n）」。`SKILL.md` 阶段 5 与 `completion-report-template.md` 第 5 节同步口径。实例 `oberYunFrontend/docs/plans/2026-12-03-multi-role-import/manual-test.md` 转换：10 项全部为勾选项，表格行残留 0。验证：`skill-check.sh` PASS、`git diff --check` 干净。人工核对通过。
 - 2026-12-03 11:59 有序列表范围补齐核查：判据定为「会被别处按条回指的清单才用有序列表，纯说明性列表保持圆点」，写入 `self-check.md` 第 9 条排版条目。按判据补四处：`brief-template.md` 第 2 节非目标 / 反向目标 / 失败形态与第 8 节授权项（门 1 逐条确认三条判据）、`task-spec-template.md` 第 1 节完成标准（评审逐条判规格符合）、`completion-report-template.md` 第 6 节判断项（门 3 逐条认不认）；第 7 节保留四组固定标签，组内多条目才用序号。实例 brief 同步：第 2 节三组各自从 1 起编、第 8 节授权项 4 条。验证：`skill-check.sh` PASS、`git diff --check` 干净、四份模板围栏未变。人工核对通过。
 - 2026-12-03 11:54 清单改有序列表核查：`brief-template.md` 第 4 节约束、第 5 节关键决策、第 7 节验收一律改为有序列表（`1.` `2.` …），并写明理由——后面按序号回指时圆点给不出号码；第 7 节多事项时按事项分组、组内重新起编。实例 `oberYunFrontend/docs/plans/2026-12-03-multi-role-import/brief.md` 同步转换：C 6 条、D 11 条、I1 8 条、I2 5 条，前缀零残留；第 9 节保持两列表（风险 / 处置）不加编号列。验证：`skill-check.sh` PASS、`git diff --check` 干净、实例前缀残留 0。人工核对通过。

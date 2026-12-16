@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# devflow 技能文档静态检查。
-# 只验「没有断链」，不验「能跑」。用法：bash devflow/tests/skill-check.sh
+# devflow 技能文档静态检查：结构、引用、模板、主流程旧概念与代码围栏。
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,61 +11,77 @@ fail=0
 note() { echo "FAIL  $*"; fail=1; }
 
 echo "== 1. SKILL.md 字节数（阈值 $LIMIT） =="
-for f in $(find "$SKILLS" -name SKILL.md | sort); do
+while IFS= read -r f; do
   size=$(wc -c < "$f" | tr -d ' ')
   if [ "$size" -ge "$LIMIT" ]; then
     note "$size  ${f#$ROOT/}"
   else
     echo "ok    $size  ${f#$ROOT/}"
   fi
-done
+done < <(find "$SKILLS" -name SKILL.md | sort)
 
 echo
 echo "== 2. SKILL.md 引用的 references 是否存在 =="
-for f in $(find "$SKILLS" -name SKILL.md | sort); do
-  case "$f" in */dev-map/*) continue ;; esac   # dev-map 已废弃，不校验其引用
+while IFS= read -r f; do
   dir=$(dirname "$f")
-  for ref in $(grep -o 'references/[A-Za-z0-9._-]*\.md' "$f" 2>/dev/null | sort -u); do
-    # 同技能目录优先；跨技能引用（如 domain-docs 指向 dev 技能的模板）在全库内解析
+  while IFS= read -r ref; do
+    [ -z "$ref" ] && continue
     [ -f "$dir/$ref" ] || [ -n "$(find "$SKILLS" -path "*/$ref" -print -quit)" ] \
       || note "缺失 $ref（引用于 ${f#$ROOT/}）"
-  done
+  done < <(grep -o 'references/[A-Za-z0-9._/-]*\.md' "$f" 2>/dev/null | sort -u)
+done < <(find "$SKILLS" -name SKILL.md | sort)
+[ "$fail" -eq 0 ] && echo "ok"
+
+echo
+echo "== 3. 主流程不再引用旧产物 =="
+out=$(grep -rn "brief-template\|tech-spec-template\|task-spec-template\|plan-template\|completion-report-template\|manual-test-template\|self-check\.md\|slice\.md" \
+  --include="*.md" "$SKILLS/dev" "$SKILLS/code-review" "$SKILLS/tdd" "$SKILLS/verification" "$SKILLS/grilling" "$SKILLS/domain-docs" 2>/dev/null)
+if [ -n "$out" ]; then
+  echo "$out"
+  fail=1
+else
+  echo "ok"
+fi
+
+echo
+echo "== 4. 新模板与关键状态齐全 =="
+for name in requirements plan task run result manual-test implementation; do
+  [ -f "$SKILLS/dev/references/templates/$name.md" ] || note "缺模板 $name.md"
+done
+grep -q 'manual-test\.md' "$SKILLS/dev/references/acceptance.md" || note "acceptance.md 未定义 manual-test.md"
+grep -q 'manual-test\.md' "$SKILLS/dev/references/templates/result.md" || note "result 模板未引用 manual-test.md"
+grep -q 'implementation\.md' "$SKILLS/dev/references/acceptance.md" || note "acceptance.md 未定义 implementation.md"
+grep -q 'implementation\.md' "$SKILLS/dev/references/templates/result.md" || note "result 模板未引用 implementation.md"
+grep -q 'implementation\.md' "$SKILLS/dev/SKILL.md" || note "dev/SKILL.md 未接入 implementation.md"
+grep -q 'flowchart' "$SKILLS/dev/references/templates/implementation.md" || note "implementation 模板缺少 Mermaid 主图"
+grep -q 'sequenceDiagram' "$SKILLS/dev/references/templates/implementation.md" || note "implementation 模板缺少 Mermaid 时序图"
+grep -q '实现蓝图' "$SKILLS/dev/references/templates/plan.md" || note "plan 模板缺少实现蓝图"
+grep -q '实现蓝图' "$SKILLS/dev/references/planning.md" || note "planning.md 未定义实现蓝图"
+grep -q '批准蓝图' "$SKILLS/dev/references/templates/implementation.md" || note "implementation 模板未对照批准蓝图"
+grep -q '## 耗时账' "$SKILLS/dev/references/templates/run.md" || note "run 模板缺少耗时账"
+grep -q '### 阶段耗时' "$SKILLS/dev/references/templates/run.md" || note "run 模板缺少阶段耗时"
+grep -q '### 任务耗时' "$SKILLS/dev/references/templates/run.md" || note "run 模板缺少任务耗时"
+grep -q '评审与修复' "$SKILLS/dev/references/templates/run.md" || note "run 模板缺少评审与修复耗时"
+grep -q '耗时摘要' "$SKILLS/dev/references/templates/result.md" || note "result 模板缺少耗时摘要"
+grep -q '耗时账' "$SKILLS/dev/references/acceptance.md" || note "acceptance.md 未定义耗时账"
+for phase in draft-requirements awaiting-gate-1 draft-plan awaiting-gate-2 developing awaiting-gate-3 accepted; do
+  grep -q "$phase" "$SKILLS/dev/SKILL.md" || note "dev/SKILL.md 缺状态 $phase"
 done
 [ "$fail" -eq 0 ] && echo "ok"
 
 echo
-echo "== 3. 已删除的旧文件名残留 =="
-old=0
-stale=$(grep -rn "design-template\|spec-template\|plan-template\|design-checklist" \
-    --include="*.md" "$SKILLS" "$PROMPTS" 2>/dev/null \
-    | grep -v "tech-spec-template\|task-spec-template\|plan-template")
-if [ -n "$stale" ]; then
-  echo "$stale"
-  old=1
-  fail=1
-fi
-[ "$old" -eq 0 ] && echo "ok"
-
-echo
-echo "== 4. 已废弃的概念残留（dev-map 已废弃，豁免） =="
-found=0
-out=$(grep -rn "轻流程\|重流程\|巨流程\|heavy track\|light track\|huge track\|classifier" \
-    --include="*.md" "$SKILLS" "$PROMPTS" 2>/dev/null | grep -v "/dev-map/")
-if [ -n "$out" ]; then
-  echo "$out"
-  found=1
-  fail=1
-fi
-[ "$found" -eq 0 ] && echo "ok"
-
-echo
 echo "== 5. frontmatter 完整 =="
-ff=0
-for f in $(find "$SKILLS" -name SKILL.md | sort); do
-  head -5 "$f" | grep -q '^name:'        || { note "缺 name  ${f#$ROOT/}"; ff=1; }
-  head -5 "$f" | grep -q '^description:' || { note "缺 description  ${f#$ROOT/}"; ff=1; }
-done
-[ "$ff" -eq 0 ] && echo "ok"
+while IFS= read -r f; do
+  head -5 "$f" | grep -q '^name:' || note "缺 name  ${f#$ROOT/}"
+  head -5 "$f" | grep -q '^description:' || note "缺 description  ${f#$ROOT/}"
+done < <(find "$SKILLS" -name SKILL.md | sort)
+
+echo
+echo "== 6. Markdown 代码围栏成对 =="
+while IFS= read -r f; do
+  fences=$(grep -c '^```' "$f" || true)
+  if [ $((fences % 2)) -ne 0 ]; then note "围栏为奇数 ${f#$ROOT/} ($fences)"; fi
+done < <(find "$SKILLS" "$PROMPTS" -name '*.md' | sort)
 
 echo
 if [ "$fail" -eq 0 ]; then
