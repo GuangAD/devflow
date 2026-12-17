@@ -45,7 +45,7 @@ fi
 
 echo
 echo "== 4. 新模板与关键状态齐全 =="
-for name in requirements plan task run result manual-test implementation; do
+for name in requirements plan task spec run result manual-test implementation decisions implementer-prompt; do
   [ -f "$SKILLS/dev/references/templates/$name.md" ] || note "缺模板 $name.md"
 done
 grep -q 'manual-test\.md' "$SKILLS/dev/references/acceptance.md" || note "acceptance.md 未定义 manual-test.md"
@@ -64,6 +64,26 @@ grep -q '### 任务耗时' "$SKILLS/dev/references/templates/run.md" || note "ru
 grep -q '评审与修复' "$SKILLS/dev/references/templates/run.md" || note "run 模板缺少评审与修复耗时"
 grep -q '耗时摘要' "$SKILLS/dev/references/templates/result.md" || note "result 模板缺少耗时摘要"
 grep -q '耗时账' "$SKILLS/dev/references/acceptance.md" || note "acceptance.md 未定义耗时账"
+grep -q 'tasks/Tn.md' "$SKILLS/dev/references/planning.md" || note "planning.md 未定义 tasks/Tn.md"
+grep -q '任务索引' "$SKILLS/dev/references/templates/plan.md" || note "plan 模板缺少任务索引"
+grep -q 'tasks/T1.md' "$SKILLS/dev/references/templates/plan.md" || note "plan 模板未引用任务契约文件"
+grep -q 'tasks/Tn.md' "$SKILLS/dev/SKILL.md" || note "dev/SKILL.md 未接入 tasks/Tn.md"
+grep -q 'templates/spec.md' "$SKILLS/dev/references/planning.md" || note "planning.md 未引用 spec 模板"
+grep -q 'spec.md' "$SKILLS/dev/references/templates/plan.md" || note "plan 模板未提及 spec.md"
+grep -q 'plan_hash' "$SKILLS/dev/references/planning.md" || note "planning.md 未定义 spec 纳入 plan_hash"
+grep -q '有序或无序列表' "$SKILLS/dev/references/planning.md" || note "planning.md 未要求任务正文列表化"
+grep -q '签名' "$SKILLS/dev/references/templates/task.md" || note "task 模板未要求代码接口签名"
+grep -q '签名' "$SKILLS/dev/references/templates/spec.md" || note "spec 模板未要求接口签名"
+grep -q '用途' "$SKILLS/dev/references/templates/task.md" || note "task 模板未要求接口说明用途"
+grep -q '用途' "$SKILLS/dev/references/templates/spec.md" || note "spec 模板未要求接口说明用途"
+grep -q '说明用途' "$SKILLS/dev/references/planning.md" || note "planning.md 未要求接口说明用途"
+grep -q '独立 reviewer subagent' "$SKILLS/code-review/SKILL.md" || note "code-review 未要求独立 reviewer subagent 评审"
+grep -q '不使用上下文判据' "$SKILLS/dev/references/execution.md" || note "execution.md 仍保留上下文判据"
+grep -q '所有任务评审与整特性终审都必须由独立 reviewer subagent' "$SKILLS/dev/references/execution.md" || note "execution.md 未强制所有评审由 subagent 执行"
+grep -q '新上下文窗口' "$SKILLS/dev/references/execution.md" || note "execution.md 未要求新上下文窗口"
+grep -q '不需要在任务中再次索要授权' "$SKILLS/dev/references/execution.md" || note "execution.md 未声明按流程执行即授权派发"
+grep -q '新上下文窗口' "$SKILLS/dev/references/templates/implementer-prompt.md" || note "implementer prompt 未要求新上下文窗口"
+grep -q '新上下文窗口' "$SKILLS/code-review/references/reviewer-prompt.md" || note "reviewer prompt 未要求新上下文窗口"
 for phase in draft-requirements awaiting-gate-1 draft-plan awaiting-gate-2 developing awaiting-gate-3 accepted; do
   grep -q "$phase" "$SKILLS/dev/SKILL.md" || note "dev/SKILL.md 缺状态 $phase"
 done

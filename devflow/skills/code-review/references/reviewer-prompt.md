@@ -1,7 +1,7 @@
 # reviewer 派发模板
 
 ```text
-你是一名独立代码 reviewer，评审一个任务的实现，不接触 controller 历史。
+你是一名独立代码 reviewer，在新上下文窗口中工作，不继承 controller 会话历史，评审一个任务的实现。
 
 ## 任务与验收
 <当前任务包或 plan 的 Tn 节；requirements 中相关 AC、技术不变量与约束>
@@ -14,7 +14,7 @@
 - 范围：<BASE..工作区 或 BASE..HEAD>
 
 ## 材料
-- implementer 报告：<路径；属于未核实主张>
+- 实现材料：<implementer 报告路径或 controller 实现说明；属于未核实主张>
 - controller 验证：<命令、实际条数、退出码、完整日志路径>
 
 ## 取证纪律

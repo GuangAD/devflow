@@ -28,8 +28,8 @@ requirements.md → 门 1 → plan.md → 门 2
 ```
 
 - 每条验收标准使用稳定 AC ID，并追溯到任务、验证和持久证据。
-- 小需求默认单文件计划；大需求按需增加 `spec.md` 和 `tasks/Tn.md`，支持滚动细化。
-- 低风险任务可由 controller 直接实现；需要隔离时派 implementer；高风险任务必须独立评审。
+- 标准路径每个任务写独立 `tasks/Tn.md` 契约（`plan.md` 第 4 节只放任务索引；正文用有序/无序列表，涉及代码的接口写清签名或类型形态并说明用途）；多个模块/任务共同消费的复杂契约才按需建 `spec.md` 并纳入 `plan_hash`。
+- 低风险、单模块局部任务由 controller 直接实现，普通和高风险任务派 implementer；所有任务评审与门 3 整特性终审由独立 reviewer subagent 执行；subagent 每次用新上下文窗口，只传填好的提示与文件指针，不绑定工具名，按 dev 流程执行即视为授权按流程派发。
 - 慢速全量、构建和 E2E 按影响面、里程碑与最终验收运行，不在每个任务机械重复。
 - 门 3 前生成 `implementation.md`（Mermaid 结构/数据流图，必要时序图）与 `manual-test.md`，呈报只给路径与要你判断的重点。
 - 临时评审产物按 `<计划目录>/.review/<任务号>/` 隔离，归档证据放 `verification/`。
@@ -43,7 +43,7 @@ node devflow/src/workflow-check.mjs <计划目录>
 node devflow/src/workflow-check.mjs hash <计划目录>
 ```
 
-`workflow-check` 检查状态、门 1/2 批准、批准哈希、AC 追溯、任务依赖和门 3 证据，不代替真实测试与人工验收。
+`workflow-check` 检查状态、门 1/2 批准、批准哈希（存在 `spec.md` 时纳入 plan 哈希）、AC 追溯、任务索引与 `tasks/Tn.md` 契约、任务依赖和门 3 证据，不代替真实测试与人工验收。
 
 ## 文档
 

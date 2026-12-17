@@ -42,6 +42,11 @@ function hashText(text) {
 	return createHash("sha256").update(text).digest("hex");
 }
 
+/** 计算门 2 批准物哈希：存在 spec.md 时一并纳入。 */
+export function hashPlanApproval(planText, specText) {
+	return hashText(specText ? `${planText}\n\n--- spec.md ---\n${specText}` : planText);
+}
+
 /** 解析 run.md 的简单 key: value frontmatter，不引入 YAML 运行时依赖。 */
 function parseRun(text) {
 	const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
@@ -64,7 +69,7 @@ function parseAcceptanceCriteria(text, errors) {
 	return ids;
 }
 
-/** 从 plan 或独立任务文件提取任务及 depends_on。 */
+/** 从 plan.md 任务索引提取任务及 depends_on。 */
 function parseTasks(text, pattern, tasks, errors) {
 	const headings = [...text.matchAll(pattern)];
 	for (let index = 0; index < headings.length; index += 1) {
@@ -77,7 +82,7 @@ function parseTasks(text, pattern, tasks, errors) {
 		if (tasks.has(id)) {
 			const previous = tasks.get(id);
 			if (JSON.stringify(previous) !== JSON.stringify(dependencies)) {
-				errors.push(`任务 ${id} 在 plan 与任务文件中的 depends_on 不一致`);
+				errors.push(`任务 ${id} 在 plan 中的 depends_on 重复且不一致`);
 			}
 		} else {
 			tasks.set(id, dependencies);
@@ -85,19 +90,107 @@ function parseTasks(text, pattern, tasks, errors) {
 	}
 }
 
-/** 读取小需求的 plan 任务节和大需求的 tasks/Tn.md。 */
-async function collectTasks(planDir, planText, errors) {
-	const tasks = new Map();
-	if (planText) parseTasks(planText, /^###\s+(T\d+)\b/gim, tasks, errors);
-	const tasksDir = join(planDir, "tasks");
-	try {
-		const entries = await readdir(tasksDir, { withFileTypes: true });
-		for (const entry of entries.filter((item) => item.isFile() && /^T\d+\.md$/.test(item.name)).sort((a, b) => a.name.localeCompare(b.name))) {
-			const text = await readFile(join(tasksDir, entry.name), "utf8");
-			parseTasks(text, /^#\s+(T\d+)\b/gim, tasks, errors);
+/** 从单个任务契约读取 depends_on。 */
+function taskDependencies(text) {
+	const dependencyLine = text.match(/^\s*-\s*depends_on\s*[:：]\s*(.+)$/im);
+	return dependencyLine ? [...dependencyLine[1].matchAll(/\bT\d+\b/g)].map((match) => match[0]) : [];
+}
+
+/** 返回某个标题到下一个标题之间的正文，标题不存在时返回 null。 */
+function sectionBody(text, headingPattern) {
+	const match = headingPattern.exec(text);
+	if (!match) return null;
+	const rest = text.slice(match.index + match[0].length);
+	const level = match[0].match(/^#+/)[0].length;
+	const nextHeading = rest.search(new RegExp(`^#{2,${level}}\\s+`, "m"));
+	return (nextHeading === -1 ? rest : rest.slice(0, nextHeading)).trim();
+}
+
+/** 校验任务契约文件包含模板必需章节，且命令与 Expected 非空。 */
+function checkTaskContract(fileName, text, errors) {
+	const required = [
+		["交付目标", /^##\s+(?:\d+\.\s*)?交付目标\s*$/m],
+		["上游与全局约束", /^##\s+(?:\d+\.\s*)?上游与全局约束\s*$/m],
+		["涉及文件与修改边界", /^##\s+(?:\d+\.\s*)?涉及文件与修改边界\s*$/m],
+		["接口与实现约束", /^##\s+(?:\d+\.\s*)?接口与实现约束\s*$/m],
+		["验证步骤", /^##\s+(?:\d+\.\s*)?验证步骤\s*$/m],
+		["命令", /^###\s+(?:\d+\.\s*)?命令\s*$/m],
+		["Expected", /^###\s+(?:\d+\.\s*)?Expected\s*$/m],
+		["完成条件", /^##\s+(?:\d+\.\s*)?完成条件\s*$/m],
+	];
+	for (const [label, pattern] of required) {
+		if (!pattern.test(text)) errors.push(`tasks/${fileName} 缺少「${label}」`);
+	}
+	for (const [label, pattern] of required.filter(([name]) => name === "命令" || name === "Expected")) {
+		const body = sectionBody(text, pattern);
+		if (body === null) continue;
+		const meaningful = body.split(/\r?\n/).some((line) => {
+			const trimmed = line.trim();
+			return trimmed && !trimmed.startsWith("```");
+		});
+		if (!meaningful) errors.push(`tasks/${fileName} 的「${label}」为空`);
+	}
+}
+
+/** 校验 spec.md 的必需章节与各节非空。 */
+function checkSpecContract(text, errors) {
+	if (!text.trim()) {
+		errors.push("spec.md 不能为空");
+		return;
+	}
+	const required = [
+		["适用范围", /^##\s+(?:\d+\.\s*)?适用范围\s*$/m],
+		["共享数据结构", /^##\s+(?:\d+\.\s*)?共享数据结构\s*$/m],
+		["跨模块接口契约", /^##\s+(?:\d+\.\s*)?跨模块接口契约\s*$/m],
+		["兼容与演进", /^##\s+(?:\d+\.\s*)?兼容与演进\s*$/m],
+	];
+	for (const [label, pattern] of required) {
+		if (!pattern.test(text)) {
+			errors.push(`spec.md 缺少「${label}」`);
+			continue;
 		}
+		const body = sectionBody(text, pattern);
+		if (!body) errors.push(`spec.md 的「${label}」为空`);
+	}
+}
+
+/** 读取 plan 任务索引与 tasks/Tn.md 任务契约，校验两者一一对应。 */
+async function collectTasks(planDir, planText, phase, errors) {
+	const planTasks = new Map();
+	if (planText) parseTasks(planText, /^###\s+(T\d+)\b/gim, planTasks, errors);
+	const requireContracts = REQUIRES_PLAN.has(phase);
+	const fileTasks = new Map();
+	const tasksDir = join(planDir, "tasks");
+	let entries = [];
+	try {
+		entries = await readdir(tasksDir, { withFileTypes: true });
 	} catch (error) {
 		if (error?.code !== "ENOENT") throw error;
+	}
+	for (const entry of entries.filter((item) => item.isFile() && /^T\d+\.md$/.test(item.name)).sort((a, b) => a.name.localeCompare(b.name))) {
+		const text = await readFile(join(tasksDir, entry.name), "utf8");
+		const expectedId = entry.name.slice(0, -3);
+		const heading = text.match(/^#\s+(T\d+)\b/im);
+		if (!heading) errors.push(`tasks/${entry.name} 缺少 # ${expectedId} 任务标题`);
+		else if (heading[1] !== expectedId) errors.push(`tasks/${entry.name} 的任务标题 ${heading[1]} 与文件名不一致`);
+		fileTasks.set(expectedId, taskDependencies(text));
+		if (requireContracts) checkTaskContract(entry.name, text, errors);
+	}
+	const tasks = new Map(planTasks);
+	for (const [id, dependencies] of fileTasks) {
+		if (planTasks.has(id)) {
+			if (JSON.stringify(planTasks.get(id)) !== JSON.stringify(dependencies)) {
+				errors.push(`任务 ${id} 在 plan 与任务文件中的 depends_on 不一致`);
+			}
+		} else {
+			tasks.set(id, dependencies);
+			if (planText) errors.push(`任务文件 tasks/${id}.md 未在 plan.md 任务索引中列出`);
+		}
+	}
+	if (requireContracts && planText) {
+		for (const id of planTasks.keys()) {
+			if (!fileTasks.has(id)) errors.push(`任务 ${id} 缺少 tasks/${id}.md 任务契约`);
+		}
 	}
 	return tasks;
 }
@@ -149,7 +242,7 @@ function checkDependencies(tasks, errors) {
 }
 
 /** 校验批准字段与文件当前哈希是否一致。 */
-function checkApproval(fields, name, text, required, errors) {
+function checkApproval(fields, name, text, required, errors, actualHash = text ? hashText(text) : null) {
 	const approvalKey = `${name}_approval`;
 	const hashKey = `${name}_hash`;
 	if (required && fields[approvalKey] !== "approved") {
@@ -157,7 +250,7 @@ function checkApproval(fields, name, text, required, errors) {
 	}
 	if (fields[approvalKey] === "approved") {
 		if (!text) errors.push(`${approvalKey} 已批准但文件不存在`);
-		else if (fields[hashKey] !== hashText(text)) {
+		else if (fields[hashKey] !== actualHash) {
 			errors.push(`${hashKey} 与文件当前 SHA-256 不一致，批准已失效`);
 		}
 	}
@@ -280,10 +373,11 @@ async function checkResults(planDir, text, acceptanceIds, errors) {
 export async function checkWorkflow(planDir) {
 	const dir = resolve(planDir);
 	const errors = [];
-	const [runText, requirementsText, planText] = await Promise.all([
+	const [runText, requirementsText, planText, specText] = await Promise.all([
 		readOptional(join(dir, "run.md")),
 		readOptional(join(dir, "requirements.md")),
 		readOptional(join(dir, "plan.md")),
+		readOptional(join(dir, "spec.md")),
 	]);
 	if (!runText) errors.push("缺少 run.md");
 	if (!requirementsText) errors.push("缺少 requirements.md");
@@ -292,13 +386,19 @@ export async function checkWorkflow(planDir) {
 	const phase = fields.phase ?? "缺失";
 	if (!PHASES.has(phase)) errors.push(`phase 无效：${phase}`);
 	if (!planText && REQUIRES_PLAN.has(phase)) errors.push(`phase ${phase} 缺少 plan.md`);
+	const referencesSpec = Boolean(planText && planText.includes("spec.md"));
+	if (REQUIRES_PLAN.has(phase)) {
+		if (referencesSpec && !specText) errors.push("plan.md 引用了 spec.md，但缺少 spec.md");
+		if (specText && !referencesSpec) errors.push("spec.md 存在但 plan.md 未引用它");
+		if (specText) checkSpecContract(specText, errors);
+	}
 
 	const acceptanceIds = requirementsText ? parseAcceptanceCriteria(requirementsText, errors) : [];
 	if (requirementsText && acceptanceIds.length === 0) errors.push("requirements.md 未定义任何 ### AC-<编号> 标题");
 	checkApproval(fields, "requirements", requirementsText, REQUIRES_REQUIREMENTS_APPROVAL.has(phase), errors);
-	checkApproval(fields, "plan", planText, REQUIRES_PLAN_APPROVAL.has(phase), errors);
+	checkApproval(fields, "plan", planText, REQUIRES_PLAN_APPROVAL.has(phase), errors, planText ? hashPlanApproval(planText, specText) : null);
 
-	const tasks = planText ? await collectTasks(dir, planText, errors) : new Map();
+	const tasks = planText ? await collectTasks(dir, planText, phase, errors) : new Map();
 	if (CHECKS_TRACEABILITY.has(phase) && planText) {
 		parseMappings(planText, acceptanceIds, tasks, errors);
 		checkDependencies(tasks, errors);
@@ -319,13 +419,14 @@ export async function checkWorkflow(planDir) {
 	};
 }
 
-/** 输出批准物当前哈希，供门 1、门 2 批准后写入 run.md。 */
+/** 输出批准物当前哈希，供门 1、门 2 批准后写入 run.md；plan_hash 含存在时的 spec.md。 */
 async function printHashes(planDir) {
 	const dir = resolve(planDir);
 	const requirements = await readFile(join(dir, "requirements.md"), "utf8");
 	console.log(`requirements_hash: ${hashText(requirements)}`);
 	const plan = await readOptional(join(dir, "plan.md"));
-	if (plan) console.log(`plan_hash: ${hashText(plan)}`);
+	const spec = await readOptional(join(dir, "spec.md"));
+	if (plan) console.log(`plan_hash: ${hashPlanApproval(plan, spec)}`);
 }
 
 /** CLI：默认只读检查；hash 子命令计算批准哈希。 */

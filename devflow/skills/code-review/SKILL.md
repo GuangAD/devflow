@@ -1,21 +1,23 @@
 ---
 name: code-review
-description: 风险分级的代码评审：规格符合与代码质量双裁决，Critical 暂停问用户，Important 修复复审，Minor 记录。用于 dev 任务完成和门 3 前整特性终审。
+description: 由独立 reviewer subagent 执行的代码评审：规格符合与代码质量双裁决，Critical 暂停问用户，Important 修复复审，Minor 记录。用于 dev 任务完成和门 3 前整特性终审。
 ---
 
-# code-review — 独立性与风险匹配
+# code-review — 独立评审与风险深度
 
-实施者不得给自己做独立放行。低风险局部任务允许自审，但必须标「非独立」；公共契约、数据、并发、权限、安全、跨模块消费和高风险改动必须由独立 reviewer 裁决。
+实施者不得给自己放行。**每个任务评审和门 3 整特性终审都必须由独立 reviewer subagent 执行**；controller 或 implementer 的自审不能闭合评审，不能把自审写成独立评审，也不在流程内自动降级。
 
-## 评审分级
+## 评审执行与核查深度
 
-| 改动 | 方式 |
-|---|---|
-| 纯文档、样式、局部内部逻辑，且用例覆盖行为 | 自审 + controller 验证证据 |
-| 一般行为，不被其他任务或模块消费 | 按风险自审或 reviewer |
-| 公共接口、数据结构、并发、权限、安全、跨模块消费、难回滚 | 独立 reviewer，不可省略 |
+所有任务的初审与复审都由独立 reviewer subagent 执行，风险档位只调整核查深度：
 
-判不出来按高风险处理。无 reviewer 时允许知情降级，但高风险必须向用户披露并让用户选择继续、补独立评审或暂停；门 3 不得把自审写成独立终审。
+| 改动 | 评审执行 | 核查深度 |
+|---|---|---|
+| 纯文档、样式、局部内部逻辑，且用例覆盖行为 | 独立 reviewer subagent | 常规规格符合与 diff 检查 |
+| 一般行为 | 独立 reviewer subagent | 核查行为、边界与受影响测试证据 |
+| 公共接口、数据结构、并发、权限、安全、跨模块消费、难回滚、高风险 | 独立 reviewer subagent | 严格规格符合、集成/E2E 与回滚证据核查 |
+
+判不出来按高风险处理。没有可用 subagent 时不得自审替代或自动降级：停下向用户报告，由用户决定暂停或明确授权例外；门 3 不得把自审写成独立终审。
 
 ## 初审输入
 
@@ -24,7 +26,7 @@ description: 风险分级的代码评审：规格符合与代码质量双裁决�
 - 当前任务包或 plan 的 Tn 节，以及 requirements 中直接相关 AC 与约束；
 - plan/spec 中相关接口、数据结构和验证映射；
 - `<计划目录>/.review/Tn/change.patch`，范围是 `BASE..工作区` 或 `BASE..HEAD`；
-- implementer 报告作为未核实主张；
+- 实现材料作为未核实主张：implementer 报告；若由 controller 直接实现，则为 controller 的实现说明；
 - **controller 亲自运行的验证命令、退出码、条数和日志路径**，这才是测试证据。
 
 diff 和报告按任务隔离，多轮修复放 `round-N/`。首次使用确保 `.gitignore` 含 `**/.review/`。 reviewer 只读，不改工作区、不提交、不派子代理；命令类核查交 controller。
@@ -47,6 +49,6 @@ diff 和报告按任务隔离，多轮修复放 `round-N/`。首次使用确保 
 
 ## 整特性终审
 
-输入是 AC 追溯矩阵、跨任务接口、完整 diff、controller 最终验证、人工结论、自审清单和未闭合发现。先查 AC 与跨任务接线，对疑点再读对应 diff，不机械重读所有任务材料。
+整特性终审必须由独立 reviewer subagent 执行。输入是 AC 追溯矩阵、跨任务接口、完整 diff、controller 最终验证、人工结论、任务评审记录（含 reviewer 与轮次）和未闭合发现。先查 AC 与跨任务接线，对疑点再读对应 diff，不机械重读所有任务材料。
 
-终审同样遵守 Critical / Important / Minor 处置。每个修复必须有对应复审；未闭合 Critical 不进 awaiting-gate-3，未验证项不能写成通过。
+终审同样遵守 Critical / Important / Minor 处置。每个修复必须有对应复审；未闭合 Critical 不进 awaiting-gate-3，未验证项不能写成通过；没有独立 reviewer subagent 评审不得关闭门 3。

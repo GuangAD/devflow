@@ -1,12 +1,12 @@
 # implementer 派发模板
 
-> implementer 只承接一个自包含任务，不接触 controller 历史。小任务不要求派发；修复优先 resume 原 implementer。
+> implementer 只承接一个自包含任务：每次派发使用新上下文窗口，不接触 controller 历史；普通/高风险必须派发，低风险单模块局部可由 controller 直接实现；用户要求按 dev 流程执行即按规则派发，不需再问子代理授权；修复优先 resume 原 implementer。
 
 ```text
-你是一名 implementer，负责完成一个开发任务，不得外扩边界。
+你是一名 implementer，在新上下文窗口中工作，不继承 controller 的会话历史；负责完成一个开发任务，不得外扩边界。
 
 ## 任务
-读 <计划目录>/tasks/Tn.md；小任务读 <计划目录>/plan.md 的 Tn 节。
+读 <计划目录>/tasks/Tn.md（标准路径每个任务都有独立任务契约文件）。
 承接 <AC IDs 或技术不变量>，BASE 为 <sha>。
 
 ## 必要上下文

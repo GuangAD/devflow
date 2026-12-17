@@ -6,11 +6,89 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
-import { checkWorkflow } from "../src/workflow-check.mjs";
+import { checkWorkflow, hashPlanApproval } from "../src/workflow-check.mjs";
 
 const CHECKER = resolve("devflow/src/workflow-check.mjs");
 const REQUIREMENTS = `# 搜索历史\n\n### AC-1 保存历史\n- 前置：无\n### AC-2 重复去重\n- 前置：已有历史\n`;
 const PLAN = `# 计划\n\n### T1 保存历史\n- depends_on：无\n### T2 历史去重\n- depends_on：T1\n\n| AC | 承接任务 | 主验证层 | 验证方式 |\n|---|---|---|---|\n| AC-1 | T1 | 模块内单测 | 保存并读取 |\n| AC-2 | T2 | 模块内单测 | 重复写入 |\n`;
+
+const SPEC = `# 搜索历史 · 接口与数据契约
+
+## 1. 适用范围
+
+T1、T2 共同消费。
+
+## 2. 共享数据结构
+
+| 名称 | 字段 / 形态 | 类型与约束 | 序列化 / 兼容 |
+|---|---|---|---|
+| HistoryItem | keyword | string | 纯文本 |
+
+## 3. 跨模块接口契约
+
+### HistoryStore.add
+
+- 签名：\`add(keyword: string): void\`
+- 输入：非空关键词
+- 输出：无
+- 错误：存储不可用
+- 副作用：写入持久化存储
+
+## 4. 兼容与演进
+
+- 兼容规则：仅追加字段。
+- 破坏性变更：改名需回门 2。
+- 回滚影响：无已存数据迁移。
+`;
+/** 生成符合模板结构的任务契约，供检查器测试使用。 */
+function taskDoc(id, title, dependsOn) {
+	return `# ${id} ${title}
+
+## 1. 交付目标
+
+${title}。
+
+- 类型：交付任务
+- 承接：${id === "T1" ? "AC-1" : "AC-2"}
+- depends_on：${dependsOn}
+- 风险：普通
+
+## 2. 上游与全局约束
+
+无。
+
+## 3. 涉及文件与修改边界
+
+- 允许修改：src/lib.rs
+- 禁止扩展：本任务范围外的文件。
+
+## 4. 接口与实现约束
+
+无。
+
+## 5. 验证步骤
+
+### 命令
+
+\`\`\`bash
+cargo test
+\`\`\`
+
+### Expected
+
+- 执行 1 条测试，1 条通过。
+
+## 6. 完成条件
+
+1. controller 复跑验证通过；评审闭合；提交边界清晰。
+`;
+}
+
+const DEFAULT_TASKS = {
+	T1: taskDoc("T1", "保存历史", "无"),
+	T2: taskDoc("T2", "历史去重", "T1"),
+};
+
 const RESULT = `# 结果
 
 | AC | 结果 | 证据 | commit |
@@ -29,12 +107,17 @@ function sha(text) {
 	return createHash("sha256").update(text).digest("hex");
 }
 
-async function fixture(t, { requirements = REQUIREMENTS, plan = PLAN, phase = "developing", implementation = true, timing = true } = {}) {
+async function fixture(t, { requirements = REQUIREMENTS, plan = PLAN, spec = null, phase = "developing", implementation = true, timing = true, tasks = DEFAULT_TASKS } = {}) {
 	const dir = await mkdtemp(join(tmpdir(), "devflow-check-"));
 	t.after(() => rm(dir, { recursive: true, force: true }));
 	await mkdir(join(dir, "verification"), { recursive: true });
 	await writeFile(join(dir, "requirements.md"), requirements);
 	if (plan !== null) await writeFile(join(dir, "plan.md"), plan);
+	if (spec !== null) await writeFile(join(dir, "spec.md"), spec);
+	if (tasks !== null) {
+		await mkdir(join(dir, "tasks"), { recursive: true });
+		for (const [id, content] of Object.entries(tasks)) await writeFile(join(dir, "tasks", `${id}.md`), content);
+	}
 	await writeFile(join(dir, "verification", "final.log"), "2 tests passed\n");
 	if (implementation) await writeFile(join(dir, "implementation.md"), "# 实现说明\n\n单点改动，无跨模块数据流。\n");
 	const run = `---
@@ -60,8 +143,14 @@ async function approve(dir, { requirements = true, plan = true, phase } = {}) {
 	}
 	if (plan) {
 		const text = await readFile(join(dir, "plan.md"), "utf8");
+		let specText = null;
+		try {
+			specText = await readFile(join(dir, "spec.md"), "utf8");
+		} catch (error) {
+			if (error?.code !== "ENOENT") throw error;
+		}
 		run = run.replace("plan_approval: pending", "plan_approval: approved")
-			.replace("plan_hash: pending", `plan_hash: ${sha(text)}`);
+			.replace("plan_hash: pending", `plan_hash: ${hashPlanApproval(text, specText)}`);
 	}
 	if (phase) run = run.replace(/phase: .+/, `phase: ${phase}`);
 	await writeFile(join(dir, "run.md"), run);
@@ -165,16 +254,106 @@ test("current_task 必须指向已定义任务", async (t) => {
 	assert.match(result.errors.join("\n"), /current_task/);
 });
 
-test("大需求可从 tasks 目录读取任务契约", async (t) => {
-	const outline = `# 计划\n\n| AC | 承接任务 | 主验证层 | 验证方式 |\n|---|---|---|---|\n| AC-1 | T1 | 模块内单测 | 保存并读取 |\n| AC-2 | T2 | 模块内单测 | 重复写入 |\n`;
-	const dir = await fixture(t, { plan: outline });
-	await mkdir(join(dir, "tasks"));
-	await writeFile(join(dir, "tasks", "T1.md"), "# T1 保存历史\n- depends_on：无\n");
-	await writeFile(join(dir, "tasks", "T2.md"), "# T2 历史去重\n- depends_on：T1\n");
+test("plan 索引与 tasks 任务契约必须双向一致", async (t) => {
+	const dir = await fixture(t);
+	await approve(dir);
+	await writeFile(join(dir, "tasks", "T3.md"), taskDoc("T3", "孤立任务", "无"));
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /tasks\/T3\.md 未在 plan\.md 任务索引中列出/);
+});
+
+test("门 2 前每个计划任务必须有 tasks/Tn.md 契约", async (t) => {
+	const dir = await fixture(t, { phase: "awaiting-gate-2" });
+	await approve(dir, { plan: false });
+	await rm(join(dir, "tasks", "T2.md"));
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /T2 缺少 tasks\/T2\.md 任务契约/);
+});
+
+test("任务契约缺少必需章节或 Expected 时失败", async (t) => {
+	const dir = await fixture(t);
+	await approve(dir);
+	const t1 = await readFile(join(dir, "tasks", "T1.md"), "utf8");
+	await writeFile(
+		join(dir, "tasks", "T1.md"),
+		t1.replace("### Expected", "### 结果").replace("## 4. 接口与实现约束", "## 接口"),
+	);
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	const errors = result.errors.join("\n");
+	assert.match(errors, /tasks\/T1\.md 缺少「接口与实现约束」/);
+	assert.match(errors, /tasks\/T1\.md 缺少「Expected」/);
+});
+
+test("任务契约验证命令为空时失败", async (t) => {
+	const dir = await fixture(t);
+	await approve(dir);
+	const t1 = await readFile(join(dir, "tasks", "T1.md"), "utf8");
+	await writeFile(join(dir, "tasks", "T1.md"), t1.replace("cargo test", "   "));
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /tasks\/T1\.md 的「命令」为空/);
+});
+
+test("plan 与任务契约 depends_on 不一致时失败", async (t) => {
+	const dir = await fixture(t);
+	await approve(dir);
+	const t2 = await readFile(join(dir, "tasks", "T2.md"), "utf8");
+	await writeFile(join(dir, "tasks", "T2.md"), t2.replace("- depends_on：T1", "- depends_on：无"));
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /T2 在 plan 与任务文件中的 depends_on 不一致/);
+});
+
+test("spec.md 存在且被 plan 引用时通过并纳入 plan_hash", async (t) => {
+	const plan = `${PLAN}\n接口与数据契约见 spec.md。\n`;
+	const dir = await fixture(t, { plan, spec: SPEC });
 	await approve(dir);
 	const result = await checkWorkflow(dir);
 	assert.equal(result.ok, true, result.errors.join("\n"));
-	assert.equal(result.summary.tasks, 2);
+	const hash = spawnSync(process.execPath, [CHECKER, "hash", dir], { encoding: "utf8" });
+	assert.equal(hash.status, 0, hash.stderr);
+	assert.match(hash.stdout, new RegExp(`plan_hash: ${hashPlanApproval(plan, SPEC)}`));
+	assert.notEqual(hashPlanApproval(plan, SPEC), sha(plan));
+});
+
+test("plan 引用 spec.md 但文件缺失时失败", async (t) => {
+	const plan = `${PLAN}\n接口与数据契约见 spec.md。\n`;
+	const dir = await fixture(t, { plan });
+	await approve(dir);
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /plan\.md 引用了 spec\.md，但缺少 spec\.md/);
+});
+
+test("spec.md 存在但 plan 未引用时失败", async (t) => {
+	const dir = await fixture(t, { spec: SPEC });
+	await approve(dir);
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /spec\.md 存在但 plan\.md 未引用它/);
+});
+
+test("spec.md 缺少必需章节时失败", async (t) => {
+	const plan = `${PLAN}\n接口与数据契约见 spec.md。\n`;
+	const spec = SPEC.replace("## 4. 兼容与演进", "## 4. 其他");
+	const dir = await fixture(t, { plan, spec });
+	await approve(dir);
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /spec\.md 缺少「兼容与演进」/);
+});
+
+test("批准后修改 spec.md 会使 plan_hash 失效", async (t) => {
+	const plan = `${PLAN}\n接口与数据契约见 spec.md。\n`;
+	const dir = await fixture(t, { plan, spec: SPEC });
+	await approve(dir);
+	await writeFile(join(dir, "spec.md"), `${SPEC}\n追加契约变更。\n`);
+	const result = await checkWorkflow(dir);
+	assert.equal(result.ok, false);
+	assert.match(result.errors.join("\n"), /plan_hash/);
 });
 
 test("awaiting-gate-3 接受有持久证据的逐项结果", async (t) => {

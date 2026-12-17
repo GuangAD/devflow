@@ -69,7 +69,7 @@ description: 项目知识沉淀纪律：维护 CONTEXT.md 领域词汇表与 doc
 
 **门槛比 ADR 低一层**:够不上三关、但换个特性仍成立的判断记在这里,别让它随特性一起沉底。
 
-- 位置:根目录 `DECISIONS.md`,条目格式与状态机见 `dev/references/decisions-template.md`(单一真值,此处不复述)
+- 位置:根目录 `DECISIONS.md`,条目格式与状态机见 `dev/references/templates/decisions.md`(单一真值,此处不复述)
 - 三条边界:实现细节归 `requirements.md` 第 5 节;施工过程归 `run.md` 执行记录;够 ADR 三关的在这里只留一行 `升格:ADR-NNNN`
 - 不可改写:只改状态行(`有效` / `已取代` / `已废弃`),被取代的条目连同它的理由永久保留
 - 触发:门 1 批准后登记;推翻既有判断时就地登记取代条目;`/dev-doc` 也可独立沉淀
