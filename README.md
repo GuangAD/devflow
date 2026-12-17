@@ -2,7 +2,7 @@
 
 一个 `/dev` 命令完成：`requirements.md` 定义需求与验收标准，`plan.md` 定义技术路径、实现蓝图与任务，`run.md` 记录状态与证据，`implementation.md` 说明实际结构与取舍，`result.md` 汇总逐项验收。三道门守方向、路径、结果，门之间按风险自治开发。
 
-当前工作区包含**尚未发布的结构性重构**：默认产物由旧版 `brief.md + spec.md + plan.md + tasks/` 调整为四份验收驱动物件，并新增显式状态机和确定性检查器。旧版发布 tag 与新工作区流程不同，测试当前实现请使用本地安装。
+v5.0.0 起默认产物为四份验收驱动物件（`requirements.md` / `plan.md` / `run.md` / `result.md`），并带显式状态机和确定性检查器。旧版（≤ v4.3.3）仍是 `brief.md + spec.md + plan.md + tasks/` 流程，两者产物不同，不要混用。
 
 ## 安装与加载
 
@@ -10,8 +10,8 @@
 # 本地开发或测试当前工作区
 pi install -l <本仓库路径>
 
-# 安装已发布的旧版 v4.3.3
-pi install git:github.com/GuangAD/devflow@v4.3.3
+# 安装已发布版本 v5.0.0
+pi install git:github.com/GuangAD/devflow@v5.0.0
 
 # 当前会话临时加载
 pi -e <本仓库路径>

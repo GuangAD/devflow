@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-**验收驱动结构性重构已实现并完成一轮外部实跑（Rust + GPUI streak），尚未发布。** 默认产物调整为 `requirements.md` / `plan.md` / `run.md` / `result.md`，门 3 另交付 `manual-test.md` 与 `implementation.md`；新增显式 phase、批准哈希、滚动计划、风险分级执行、按需求隔离的临时评审目录和零依赖工作流检查器。实跑后补齐门 3 人工测试文档 `manual-test.md` 与实现说明 `implementation.md`（模板、门 3 强制交付、result 引用与检查器校验、Mermaid 主图/需用时序图），并明确人工项未执行时相关 AC 不得标「通过」；`run.md` 的耗时账强制记录阶段与任务耗时（实现 / 验证 / 评审与修复分列），`result.md` 输出耗时摘要；标准路径每个任务强制写 `tasks/Tn.md`（`plan.md` 第 4 节只放索引），检查器校验索引与任务契约双向一致及必需结构；`spec.md` 按需创建（模板 + 判据），存在时纳入 `plan_hash`。
+**验收驱动结构性重构已发布 v5.0.0（2026-12-17），并完成一轮外部实跑（Rust + GPUI streak）。** 默认产物调整为 `requirements.md` / `plan.md` / `run.md` / `result.md`，门 3 另交付 `manual-test.md` 与 `implementation.md`；新增显式 phase、批准哈希、滚动计划、风险分级执行、按需求隔离的临时评审目录和零依赖工作流检查器。实跑后补齐门 3 人工测试文档 `manual-test.md` 与实现说明 `implementation.md`（模板、门 3 强制交付、result 引用与检查器校验、Mermaid 主图/需用时序图），并明确人工项未执行时相关 AC 不得标「通过」；`run.md` 的耗时账强制记录阶段与任务耗时（实现 / 验证 / 评审与修复分列），`result.md` 输出耗时摘要；标准路径每个任务强制写 `tasks/Tn.md`（`plan.md` 第 4 节只放索引），检查器校验索引与任务契约双向一致及必需结构；`spec.md` 按需创建（模板 + 判据），存在时纳入 `plan_hash`；评审与派发收紧：所有任务评审与门 3 整特性终审强制独立 reviewer subagent（风险只调核查深度，不用上下文判据），实现通道只看风险档位，派发用 skills 式纯指令（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）。
 
 已完成的静态与回归证据：扩展 14 项测试通过，工作流检查器 38 项测试通过，`skill-check.sh` PASS。上述结果不代替真实任务验收。
 
@@ -13,6 +13,7 @@
 3. 通用化评估仍待讨论：pi 特有工具、subagent、hashline 与 prompt 入口不因本次重构自动具备跨 agent 能力。
 ## 已完成
 
+- 2026-12-17 17:32 发布 v5.0.0（起点 v4.3.3）：内容为验收驱动结构性重构与实跑后收紧——默认产物 requirements/plan/run/result、显式 phase 状态机、批准哈希（requirements/plan/spec 纳入 plan_hash）、标准路径强制 tasks/Tn.md 任务契约、耗时账与耗时摘要、门 3 强制 manual-test.md 与 implementation.md（Mermaid）、风险分级实现通道（低 controller / 普通·高 implementer subagent）且所有评审强制独立 reviewer subagent（风险只调核查深度）、skills 式派发（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）、缺口扫描与拍板项门 1 前置、模板归位（decisions/implementer-prompt 入 templates/，decisions-template 更名 decisions.md）、零依赖 workflow-check 检查器；`package.json` 4.3.3 → 5.0.0，README 安装 ref 同步 @v5.0.0；tag 沿用附注约定。验证：`npm run check` 通过（context-meter 14 项、workflow-check 38 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 干净。
 - 2026-12-04 15:38 发布 v4.3.3（起点 v4.3.2）：内容为三轮清单可读性改动——约束 / 决策 / 验收改有序列表（`531d7d6`）；有序列表范围补到非目标 / 反向目标 / 失败形态、授权项、任务完成标准、完成报告判断项，并把「会被别处按条回指才编号」判据写进 `self-check.md` 第 9 条（`1120539`）；人工测试清单由六列表改 `- [ ]` 任务列表，勾选即通过，汇总口径改为已勾选 / 未勾选，`SKILL.md` 阶段 5 与完成报告第 5 节同步（`08e86e3`）；`package.json` 4.3.2 → 4.3.3，两份 README 安装 ref 同步 @v4.3.3；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、模板围栏偶数。
 - 2026-12-03 11:25 发布 v4.3.2（起点 v4.3.1）：内容为可读性修正——brief 第 2 节多事项目标改按事项分块并写明不用表格的理由、验收只给条数与第 7 节指针（防两处清单漂移）、`intake.md` 与 `self-check.md`、`SKILL.md` 入口表、`CONTEXT.md` 同步；`package.json` 4.3.1 → 4.3.2，两份 README 安装 ref 同步 @v4.3.2；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、六份文件 `w/crlf`、入口表单元格宽度 94 / 122 对齐、「事项表」措辞零残留。
 - 2026-12-03 09:24 发布 v4.3.1（起点 v4.3.0）：内容为接口契约产出规范化——「HTTP 端点契约」小节模板（四要素、状态码在上 JSON body 在下、可空字段必答）、成功与失败同一响应形式、可空字段三种空、消费/生产改列表、自查双向与形状检查、切片端点反查、门 2 接口对齐表、阶段 4 端点承接核对；`package.json` 4.3.0 → 4.3.1，两份 README 安装 ref 同步 @v4.3.1；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、七份文件 `w/crlf`、模板围栏 22 个成对。
