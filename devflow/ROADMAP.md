@@ -1,16 +1,21 @@
 # ROADMAP
 
+## 进行中
+
+- 2026-12-21 宿主无关化改造（pi + Codex）：状态机、references、模板与能力契约集中到 `core/skills/devflow-*`；安装脚本同步共享 skills 到 `~/.agents/skills`，pi 只安装 context extension，删除 prompts 与 adapter skills；静态检查改为零依赖 Node 脚本，Windows 无需 bash。验证：`npm run check` 通过；两个宿主上的真实任务实跑与独立 reviewer 验证待补。
+- 2026-12-21 Codex 上下文读数适配器：新增 `codex/context-usage.mjs`（解析 rollout `token_count`、原始占比与状态栏口径）、`codex/context-hook.mjs`（hook 写原子快照，`SessionStart` 输出 `devflow session_id` additionalContext）、`codex/context-mcp.mjs`（零依赖 MCP stdio server，暴露只读工具 `context_usage`，接受可选 `session_id` 按会话精确读取，省略时回退 latest）；`install.ps1` 安装 `~/.codex/devflow/`，在 `~/.codex/hooks.json` 合并注册 `SessionStart` / `UserPromptSubmit` / `PostToolUse` / `Stop` 钩子并保留既有条目，用 `codex mcp add` 注册 `devflow-context`，卸载清理 devflow 条目；capabilities / README / DESIGN / CONTEXT / execution 同步；新增 5 项适配器测试与安装冒烟覆盖。验证：`npm run check` 通过（扩展 14 项、workflow-check 38 项、Codex 适配器 5 项、skill-check PASS、install smoke PASS）；本机安装后 `codex mcp list` 显示 `devflow-context enabled`，安装副本 hook 与 MCP 快照读数已用临时 rollout 验证。限制：指定 `session_id` 时按会话隔离，未传或模型漏传时回退全机最新快照仍可能串读；非托管 hook 需用户在 Codex `/hooks` 审阅信任，真实模型调用与 SessionStart 注入效果待验证。 2026-12-21 追加：hook 增加 `state/hook.log`（写失败回退系统临时目录 `devflow-codex-hook.log`）记录启动、事件、路径与错误栈；修复 Codex 在 Windows 以 PowerShell 执行 hook 时带引号可执行路径触发语法错误（命令改为 `node "<script>"`）。`npm run check` 通过（43 项 node:test、skill-check、install smoke）；本机安装目录已同步。
+
 ## 当前阶段
 
 **验收驱动结构性重构已发布 v5.0.0（2026-12-17），并完成一轮外部实跑（Rust + GPUI streak）。** 默认产物调整为 `requirements.md` / `plan.md` / `run.md` / `result.md`，门 3 另交付 `manual-test.md` 与 `implementation.md`；新增显式 phase、批准哈希、滚动计划、风险分级执行、按需求隔离的临时评审目录和零依赖工作流检查器。实跑后补齐门 3 人工测试文档 `manual-test.md` 与实现说明 `implementation.md`（模板、门 3 强制交付、result 引用与检查器校验、Mermaid 主图/需用时序图），并明确人工项未执行时相关 AC 不得标「通过」；`run.md` 的耗时账强制记录阶段与任务耗时（实现 / 验证 / 评审与修复分列），`result.md` 输出耗时摘要；标准路径每个任务强制写 `tasks/Tn.md`（`plan.md` 第 4 节只放索引），检查器校验索引与任务契约双向一致及必需结构；`spec.md` 按需创建（模板 + 判据），存在时纳入 `plan_hash`；评审与派发收紧：所有任务评审与门 3 整特性终审强制独立 reviewer subagent（风险只调核查深度，不用上下文判据），实现通道只看风险档位，派发用 skills 式纯指令（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）。
 
-已完成的静态与回归证据：扩展 14 项测试通过，工作流检查器 38 项测试通过，`skill-check.sh` PASS。上述结果不代替真实任务验收。
+已完成的静态与回归证据：扩展 14 项测试通过，工作流检查器 38 项测试通过，Codex 适配器 5 项测试通过，`skill-check.mjs` PASS，安装冒烟通过。上述结果不代替真实任务验收。
 
 下一步：
 
 1. 用户已在 `pi-rust-streak` 完成一轮外部实跑（门 1/门 2 停下获批、T1~T4、整特性终审、门 3 待验收）。暴露出的人工测试文档缺失已修复；TDD 倒序（写完实现再补桩造红）、修复后未复审、AC 部分验证标「通过」等待下一轮复核。
 2. 实跑后修正发现的问题；独立 reviewer、大型需求滚动细化和 worktree 并行未实测前保持「未验证」。
-3. 通用化评估仍待讨论：pi 特有工具、subagent、hashline 与 prompt 入口不因本次重构自动具备跨 agent 能力。
+3. 通用化评估仍待讨论：pi 特有工具、subagent、hashline 与 prompt 入口不因本次重构自动具备跨 agent 能力；Codex 上下文读数已补 hook + MCP 适配器，SessionStart 注入 session_id + 工具可选参数的单测已通过，但真实模型调用与多会话实跑待验证。
 ## 已完成
 
 - 2026-12-17 17:32 发布 v5.0.0（起点 v4.3.3）：内容为验收驱动结构性重构与实跑后收紧——默认产物 requirements/plan/run/result、显式 phase 状态机、批准哈希（requirements/plan/spec 纳入 plan_hash）、标准路径强制 tasks/Tn.md 任务契约、耗时账与耗时摘要、门 3 强制 manual-test.md 与 implementation.md（Mermaid）、风险分级实现通道（低 controller / 普通·高 implementer subagent）且所有评审强制独立 reviewer subagent（风险只调核查深度）、skills 式派发（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）、缺口扫描与拍板项门 1 前置、模板归位（decisions/implementer-prompt 入 templates/，decisions-template 更名 decisions.md）、零依赖 workflow-check 检查器；`package.json` 4.3.3 → 5.0.0，README 安装 ref 同步 @v5.0.0；tag 沿用附注约定。验证：`npm run check` 通过（context-meter 14 项、workflow-check 38 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 干净。

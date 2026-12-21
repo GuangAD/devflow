@@ -1,6 +1,10 @@
 # CONTEXT — devflow 领域词汇表
 
-本文件只定义当前术语与边界。流程契约在 `devflow/skills/`，决策理由在 `docs/adr/`。
+本文件只定义当前术语与边界。流程契约在 `devflow/core/skills/devflow-*`，用户级共享 skills 安装到 `~/.agents/skills`，决策理由在 `docs/adr/`。
+
+## core 与 adapter
+
+`core` 是宿主无关的工作流真源；共享 skills 负责入口与触发，pi 只保留 context extension，不复制门点、AC、证据或评审规则。
 
 ## AC（acceptance criterion）
 
@@ -16,11 +20,11 @@
 
 ## tasks/Tn.md
 
-标准路径每个任务的自包含契约文件（模板 `devflow/skills/dev/references/templates/task.md`）；plan 第 4 节只放任务索引。内容含交付目标与承接、上游约束、涉及文件与修改边界、接口与实现约束、验证命令与 Expected、完成条件。检查器校验索引与任务文件一一对应、depends_on 一致及必需结构。正文用有序或无序列表，涉及代码的条目写清签名或类型形态并说明用途，验证 Expected 为具体用例而非数量门槛。
+标准路径每个任务的自包含契约文件（模板 `devflow/core/skills/devflow-dev/references/templates/task.md`）；plan 第 4 节只放任务索引。内容含交付目标与承接、上游约束、涉及文件与修改边界、接口与实现约束、验证命令与 Expected、完成条件。检查器校验索引与任务文件一一对应、depends_on 一致及必需结构。正文用有序或无序列表，涉及代码的条目写清签名或类型形态并说明用途，验证 Expected 为具体用例而非数量门槛。
 
 ## spec.md
 
-门 2 的可选接口与数据契约附件：仅当同一份数据结构或跨模块接口契约被多个模块或多个任务共同消费、且 `plan.md` 第 2 节无法唯一承载时创建（模板 `devflow/skills/dev/references/templates/spec.md`）。只写适用范围、共享数据结构、跨模块接口契约、兼容与演进；不含 AC、实现步骤和进度。存在时 `plan.md` 第 2 节必须指向它且不重复，随 plan 一起纳入门 2 批准哈希；改动公共接口或数据结构契约需回门 2。
+门 2 的可选接口与数据契约附件：仅当同一份数据结构或跨模块接口契约被多个模块或多个任务共同消费、且 `plan.md` 第 2 节无法唯一承载时创建（模板 `devflow/core/skills/devflow-dev/references/templates/spec.md`）。只写适用范围、共享数据结构、跨模块接口契约、兼容与演进；不含 AC、实现步骤和进度。存在时 `plan.md` 第 2 节必须指向它且不重复，随 plan 一起纳入门 2 批准哈希；改动公共接口或数据结构契约需回门 2。
 
 ## run.md
 
@@ -105,3 +109,7 @@ Critical 暂停问用户且不得自动挂起；Important 修复并复审；Mino
 ## 上下文预算
 
 在任务边界读取上下文占比并决定是否换会话。传感器只报数，策略归执行流程；换会话后由 phase 恢复，不依赖记忆。
+
+## 上下文读数（context_usage）
+
+宿主 adapter 暴露的只读工具，报当前会话原始 `tokens / context_window` 占比；pi 由扩展直接读 `getContextUsage()`，Codex 由 hook 从 rollout 的 `token_count` 写快照后经 MCP 工具读取；Codex 在 `SessionStart` 注入一次 `devflow session_id`，工具接受可选 `session_id` 参数按会话精确读取，省略时回退最新快照。Codex 状态栏使用的是扣除 12000 基线后的有效窗口百分比，不等于该工具口径。

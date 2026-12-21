@@ -1,30 +1,20 @@
 {
   "name": "devflow",
   "version": "5.0.0",
-  "description": "devflow — 验收驱动的 pi 开发工作流：requirements/plan/run/result，三道门，显式状态，风险分级实现与证据验收",
+  "description": "devflow — 验收驱动的通用开发工作流：共享 skills 装到 ~/.agents/skills，pi 扩展单独安装，requirements/plan/run/result，三道门，显式状态，风险分级实现与证据验收",
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types devflow/extensions/context-meter.test.mjs && node --test devflow/tests/workflow-check.test.mjs",
-    "check": "npm test && bash devflow/tests/skill-check.sh",
+    "test": "node --experimental-strip-types devflow/extensions/context-meter.test.mjs && node --test devflow/tests/workflow-check.test.mjs devflow/tests/codex-context.test.mjs",
+    "check": "npm test && node devflow/tests/skill-check.mjs && node devflow/tests/install-smoke.mjs",
     "workflow:check": "node devflow/src/workflow-check.mjs"
   },
   "keywords": [
-    "pi-package"
+    "agent-skills",
+    "devflow"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GuangAD/devflow.git"
-  },
-  "pi": {
-    "extensions": [
-      "./devflow/extensions/context-meter.ts"
-    ],
-    "skills": [
-      "./devflow/skills"
-    ],
-    "prompts": [
-      "./devflow/prompts"
-    ]
   }
 }

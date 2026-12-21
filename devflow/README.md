@@ -1,5 +1,7 @@
 # devflow 使用与结构
 
+共享 skills 安装到 `~/.agents/skills`，Codex 与 pi 都从那里发现；pi 额外安装上下文读数扩展，Codex 额外安装 hook + MCP 快照适配器；不维护 prompts 或 adapter skills。
+
 ## 目标
 
 用最少的人工注意力完成可信交付：需求先变成可判定的 AC，计划把 AC 映射到任务与验证，执行留下可追溯证据，最后按实际结果验收。
@@ -51,18 +53,40 @@ implementer 的报告不是最终证据。controller 亲自运行受影响测试
 ## 包结构
 
 ```text
-skills/dev/                # 主状态机与 references/templates
-skills/dev-resume/         # 纯恢复入口
-skills/tdd/                # TDD 唯一真值
-skills/code-review/        # 评审分级唯一真值
-skills/verification/       # 证据标准唯一真值
-skills/grilling/           # 按需访谈
-skills/debugging/          # 按需复现与根因分析
-skills/domain-docs/        # 按需长期知识沉淀
+core/                  # 宿主无关的状态机、references、templates、能力契约
+extensions/            # pi 专用 context meter
+codex/                 # Codex 上下文读数适配器（hook 快照 + MCP 工具）
+install.ps1            # 用户级安装脚本
+src/                   # 零依赖 workflow-check
+tests/                 # core / workflow 检查与回归测试
+```
+
+宿主能力边界见 `core/CAPABILITIES.md`。pi 的 `context_usage` 由扩展提供，Codex 由 hook + MCP 适配器提供同名只读工具；适配器不可用或无快照时按 execution 的三条可数信号降级，不改变 core 的门点、AC、证据与评审规则。
+
+```text
+core/skills/devflow-dev/           # 主状态机与 references/templates
+core/skills/devflow-dev-resume/    # 纯恢复入口
+core/skills/devflow-tdd/           # TDD 唯一真值
+core/skills/devflow-code-review/   # 评审分级唯一真值
+core/skills/devflow-verification/  # 证据标准唯一真值
+core/skills/devflow-grilling/      # 按需访谈
+core/skills/devflow-debugging/     # 按需复现与根因分析
+core/skills/devflow-domain-docs/   # 按需长期知识沉淀
 extensions/context-meter.ts
+codex/context-usage.mjs
+codex/context-hook.mjs
+codex/context-mcp.mjs
 src/workflow-check.mjs
 tests/
 ```
+
+## 上下文读数
+
+- pi：`extensions/context-meter.ts` 注册只读工具 `context_usage`，直接读取 `ctx.getContextUsage()`，口径为原始 `tokens / contextWindow`。
+- Codex：`codex/` 安装到 `~/.codex/devflow/`；`context-hook.mjs` 在 `SessionStart` / `UserPromptSubmit` / `PostToolUse` / `Stop` 时从 rollout 最新 `token_count` 写快照（按会话隔离），并在 `SessionStart` 通过 `additionalContext` 输出一次 `devflow session_id: <id>`；`context-mcp.mjs` 注册只读 MCP 工具 `context_usage`，接受可选 `session_id` 参数精确读取 `sessions/<id>.json`，省略时回退 `latest.json`。Codex 状态栏使用扣除 12000 基线后的有效窗口百分比，不等于工具读数。
+- Codex 非托管 hook 需在 `/hooks` 审阅并信任后才会执行；传入 SessionStart 提供的 `session_id` 可精确读取该会话，不传时回退全机最新快照，多个 Codex 会话并行且模型漏传时仍可能串读。
+- 无快照、hook 未信任、未安装或指定的 `session_id` 不存在时工具返回读数不可用（指定了会话不会回退其他会话快照），流程按三条可数信号降级。
+- hook 调试日志写入 `<stateDir>/hook.log`（主目录不可写时回退系统临时目录 `devflow-codex-hook.log`），记录 hook 启动、事件、会话 id、路径与错误栈，超过 256KB 自动截断，不记录提示词正文。
 
 ## 维护验证
 
@@ -70,6 +94,8 @@ tests/
 npm test
 npm run check
 ```
+
+`npm run check` 的静态检查是零依赖 Node 脚本，Windows 无需安装 bash。
 
 修改主流程后还必须跑真实任务，至少覆盖正常三道门、门 2 前恢复、门 3 前恢复、证据缺失、独立 reviewer subagent 评审与无可用 subagent 时停下。静态 PASS 不等于主流程已实证。外部测试任务见 [tests/real-task-scenario.md](tests/real-task-scenario.md)。
 
