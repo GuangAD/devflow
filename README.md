@@ -1,6 +1,6 @@
 # devflow — 验收驱动的通用开发工作流
 
-一个 `devflow` 入口完成：`requirements.md` 定义需求与验收标准，`plan.md` 定义技术路径、实现蓝图与任务，`run.md` 记录状态与证据，`implementation.md` 说明实际结构与取舍，`result.md` 汇总逐项验收。三道门守方向、路径、结果，门之间按风险自治开发。
+一个 `devflow` 入口完成：`requirements.md` 定义需求与验收标准，`plan.md` 定义技术路径、实现蓝图与任务，`run.md` 记录状态与证据，`implementation.md` 面向审查者说明模块关系、逻辑路径、类型/类与函数职责、数据与验证可信度，`result.md` 汇总逐项验收。三道门守方向、路径、结果，门之间按风险自治开发。
 
 核心状态机、模板与检查器放在 `devflow/core/`。安装脚本把共享 skills 安装到 `~/.agents/skills`，Codex 和 pi 都从这里发现它们；pi 额外安装上下文读数扩展，Codex 额外安装 hook + MCP 适配器以暴露同名 `context_usage` 只读工具；不再维护 prompts 或 adapter skills。
 
@@ -37,7 +37,7 @@ requirements.md → 门 1 → plan.md → 门 2
 - 标准路径每个任务写独立 `tasks/Tn.md` 契约（`plan.md` 第 4 节只放任务索引；正文用有序/无序列表，涉及代码的接口写清签名或类型形态并说明用途）；多个模块/任务共同消费的复杂契约才按需建 `spec.md` 并纳入 `plan_hash`。
 - 低风险、单模块局部任务由 controller 直接实现，普通和高风险任务派 implementer；所有任务评审与门 3 整特性终审由独立 reviewer subagent 执行；subagent 每次用新上下文窗口，只传填好的提示与文件指针，不绑定工具名，按 dev 流程执行即视为授权按流程派发。
 - 慢速全量、构建和 E2E 按影响面、里程碑与最终验收运行，不在每个任务机械重复。
-- 门 3 前生成 `implementation.md`（Mermaid 结构/数据流图，必要时序图）与 `manual-test.md`，呈报只给路径与要你判断的重点。
+- 门 3 前生成 `implementation.md`（面向未参与实现的审查者：改动总览、评审导航、模块关系与边界、场景逻辑路径、类型/类与数据结构、函数/方法实现、数据状态与机制、决策与失败自评、验证可信度、判断点；含 Mermaid 模块/类型/必要时序图）与 `manual-test.md`，呈报只给路径与要你判断的重点。
 - 临时评审产物按 `<计划目录>/.review/<任务号>/` 隔离，归档证据放 `verification/`。
 
 ## 自检与计划检查

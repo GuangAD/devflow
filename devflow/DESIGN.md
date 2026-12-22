@@ -23,7 +23,7 @@
 - 切片、风险与滚动计划：`core/skills/devflow-dev/references/planning.md`。
 - 实现、验证去重与失败处置：`core/skills/devflow-dev/references/execution.md`。
 - 最终验收与人工测试文档：`core/skills/devflow-dev/references/acceptance.md`（模板 `core/skills/devflow-dev/references/templates/manual-test.md`）。
-- 实现蓝图与实现说明：`plan.md` 第 3 节在门 2 批准实现蓝图（目标 Mermaid 图、状态归属、关键机制与不变量、取舍与适用前提）；门 3 的 `implementation.md` 只对照蓝图写实际差异、落点证据、新增限制与判断点（模板 `core/skills/devflow-dev/references/templates/implementation.md`）。
+- 实现蓝图与实现说明：`plan.md` 第 3 节在门 2 批准实现蓝图（目标 Mermaid 图、状态归属、关键机制与不变量、取舍与适用前提）；门 3 的 `implementation.md` 面向未参与实现的审查者，以最终代码为准说明改动总览、模块关系、场景逻辑路径、类型/类与数据结构、函数/方法实现、数据状态与机制、决策与风险自评、验证可信度与判断点（模板 `core/skills/devflow-dev/references/templates/implementation.md`）。
 - TDD、评审、证据分别只由同名技能定义；其他文档引用，不另写相反口径。
 - 可机械检查的不变量由 `src/workflow-check.mjs` 执行，不在多份自查清单里重复维护。
 
