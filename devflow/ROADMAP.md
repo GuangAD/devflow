@@ -2,23 +2,17 @@
 
 ## 进行中
 
-- 2026-12-21 宿主无关化改造（pi + Codex）：状态机、references、模板与能力契约集中到 `core/skills/devflow-*`；安装脚本同步共享 skills 到 `~/.agents/skills`，pi 只安装 context extension，删除 prompts 与 adapter skills；静态检查改为零依赖 Node 脚本，Windows 无需 bash。验证：`npm run check` 通过；两个宿主上的真实任务实跑与独立 reviewer 验证待补。
-- 2026-12-21 Codex 上下文读数适配器：新增 `codex/context-usage.mjs`（解析 rollout `token_count`、原始占比与状态栏口径）、`codex/context-hook.mjs`（hook 写原子快照，`SessionStart` 输出 `devflow session_id` additionalContext）、`codex/context-mcp.mjs`（零依赖 MCP stdio server，暴露只读工具 `context_usage`，接受可选 `session_id` 按会话精确读取，省略时回退 latest）；`install.ps1` 安装 `~/.codex/devflow/`，在 `~/.codex/hooks.json` 合并注册 `SessionStart` / `UserPromptSubmit` / `PostToolUse` / `Stop` 钩子并保留既有条目，用 `codex mcp add` 注册 `devflow-context`，卸载清理 devflow 条目；capabilities / README / DESIGN / CONTEXT / execution 同步；新增 5 项适配器测试与安装冒烟覆盖。验证：`npm run check` 通过（扩展 14 项、workflow-check 38 项、Codex 适配器 5 项、skill-check PASS、install smoke PASS）；本机安装后 `codex mcp list` 显示 `devflow-context enabled`，安装副本 hook 与 MCP 快照读数已用临时 rollout 验证。限制：指定 `session_id` 时按会话隔离，未传或模型漏传时回退全机最新快照仍可能串读；非托管 hook 需用户在 Codex `/hooks` 审阅信任，真实模型调用与 SessionStart 注入效果待验证。 2026-12-21 追加：hook 增加 `state/hook.log`（写失败回退系统临时目录 `devflow-codex-hook.log`）记录启动、事件、路径与错误栈；修复 Codex 在 Windows 以 PowerShell 执行 hook 时带引号可执行路径触发语法错误（命令改为 `node "<script>"`）。`npm run check` 通过（43 项 node:test、skill-check、install smoke）；本机安装目录已同步。
-- 2026-12-21 门 3 `implementation.md` 改为审查版：模板从「对照批准蓝图差异」重构为面向未参与实现的审查者，写改动重点、核心实现思路（按独立机制逐条、不设固定条数）、评审导航、实际行为与实现流程、关键设计决策与替代方案、可能出问题的地方（含 agent 自评不确定点）、验证证据与可信度、需要判断的点与资料索引；去掉 2 屏与「最多 3 条」等固定数量限制；`acceptance.md` / `devflow-dev/SKILL.md` / `planning.md` / `CONTEXT.md` / README / DESIGN / `analysis/18` / 真实任务场景与 `skill-check.mjs` 标记同步。验证：`npm run check` 通过。
-- 2026-12-21 门 3 `implementation.md` 推倒重构为完整实现说明：十节结构覆盖改动总览、评审导航、模块关系与外部边界、按可触发场景的逻辑路径、类型/类与数据结构（类型清单、关系图、类型卡片含字段/关系/生命周期/方法分组/扩展点）、函数与方法实现（符号总表、关键内部步骤）、数据状态与关键机制、设计决策/失败模式/agent 自评/偏离、验证证据与可信度、判断点与资料索引；明确覆盖要求（模块→第 3 节、类型/类→第 5 节、路径引用符号→第 6 节、不变量/失败→第 7/8 节）与无类写法（写「本次不涉及类型/类」，纯数据写字段与约束）；保留不设固定条数与不整段重复 plan/requirements 的口径；`acceptance.md` / `SKILL.md` / `planning.md` / `CONTEXT.md` / README / DESIGN / `analysis/18` / 真实任务场景与 `skill-check.mjs` 标记同步。验证：`npm run check` 通过。
+- 2026-12-23 v6.0.0 外部真实项目实跑验收：在独立外部仓库按 `devflow/tests/real-task-scenario.md` 实测纯对话三道门零打断、高风险先红后绿、代码指纹失效拦截、双轴并行终审，以及本机 Codex / pi 双宿主安装与 `context_usage` 按需直读。
 
 ## 当前阶段
 
-**验收驱动结构性重构已发布 v5.0.0（2026-12-17），并完成一轮外部实跑（Rust + GPUI streak）。** 默认产物调整为 `requirements.md` / `plan.md` / `run.md` / `result.md`，门 3 另交付 `manual-test.md` 与 `implementation.md`；新增显式 phase、批准哈希、滚动计划、风险分级执行、按需求隔离的临时评审目录和零依赖工作流检查器。实跑后补齐门 3 人工测试文档 `manual-test.md` 与实现说明 `implementation.md`（模板、门 3 强制交付、result 引用与检查器校验、Mermaid 主图/需用时序图），并明确人工项未执行时相关 AC 不得标「通过」；`run.md` 的耗时账强制记录阶段与任务耗时（实现 / 验证 / 评审与修复分列），`result.md` 输出耗时摘要；标准路径每个任务强制写 `tasks/Tn.md`（`plan.md` 第 4 节只放索引），检查器校验索引与任务契约双向一致及必需结构；`spec.md` 按需创建（模板 + 判据），存在时纳入 `plan_hash`；评审与派发收紧：所有任务评审与门 3 整特性终审强制独立 reviewer subagent（风险只调核查深度，不用上下文判据），实现通道只看风险档位，派发用 skills 式纯指令（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）。
+**v6.0.0 轻量 CLI 驱动的硬门禁架构已全部完成 Phase 1--4 实现与回归验证（2026-12-23）。** 零依赖 Node CLI（`devflow/bin/devflow.mjs` + `devflow/lib/`）统一接管 `state.json` 状态机、LF 归一化哈希冻结、`gate <1|2> reopen` 正式回门、自动计时、真实命令取证与静态 diff 反作弊、只读代码指纹防漂移评审、`manual-test.md` 勾选强绑定与只读 `result.md` 渲染、用户级诊断日志（`~/.agents/devflow/logs/` 与 `devflow logs`），以及跨平台 `devflow install`（同步安装 CLI 本体至 `~/.agents/devflow/` 修复寻址断链并自动清理旧版托管技能）；共享技能从 12 个（~105 KB）收拢至 8 个（7 个核心开发技能 + 1 个独立诊断技能 `devflow-diagnose`，总计 ≤ 35 KB），确立「纯对话推进、门间零非必要打断」与门 3 Spec / Standards 双轴并行终审；Codex 适配器重构为仅 `SessionStart` 单钩子 + MCP 按需直读 rollout；废除脆性中文文案 grep，改用 8 套行为与结构不变量测试。
 
-已完成的静态与回归证据：扩展 14 项测试通过，工作流检查器 38 项测试通过，Codex 适配器 5 项测试通过，`skill-check.mjs` PASS，安装冒烟通过。上述结果不代替真实任务验收。
+已完成的静态与行为回归证据：`npm run check` 8 套测试 25/25 全部通过（`cli-gates`、`cli-verify`、`cli-render`、`cli-logger`、`codex-adapter`、`pi-adapter`、`installer`、`skill-structure`），技能总体积在 35,000 bytes 预算内，CLI 与 Codex 适配器零外部依赖。上述结果不代替外部真实项目实跑验收。
 
-下一步：
-
-1. 用户已在 `pi-rust-streak` 完成一轮外部实跑（门 1/门 2 停下获批、T1~T4、整特性终审、门 3 待验收）。暴露出的人工测试文档缺失已修复；TDD 倒序（写完实现再补桩造红）、修复后未复审、AC 部分验证标「通过」等待下一轮复核。
-2. 实跑后修正发现的问题；独立 reviewer、大型需求滚动细化和 worktree 并行未实测前保持「未验证」。
-3. 通用化评估仍待讨论：pi 特有工具、subagent、hashline 与 prompt 入口不因本次重构自动具备跨 agent 能力；Codex 上下文读数已补 hook + MCP 适配器，SessionStart 注入 session_id + 工具可选参数的单测已通过，但真实模型调用与多会话实跑待验证。
 ## 已完成
+
+- 2026-12-23 完成 v6.0.0 重构（Phase 1--4 与多轮审查加固）：新增零依赖 Node CLI（`devflow/bin/devflow.mjs`、`devflow/lib/*.mjs`，含 `gate <1|2> reopen`、窗口期复检与 `~/.agents/devflow/logs/` 诊断日志）、Codex 按需直读适配器（`devflow/adapters/codex/`）与 pi 扩展微调（`devflow/adapters/pi/context-meter.ts`）；12 技能收拢为 8 技能（`devflow`、`devflow-tdd`、`devflow-review`、`devflow-grilling`、`devflow-debug`、`devflow-diagnose`、`devflow-inspect`、`devflow-docs`，总计 ≤ 35 KB）；移除旧 `install.ps1`、`src/workflow-check.mjs`、`codex/`、`extensions/` 及脆性文案测试；同步 `README.md`、`CONTEXT.md`、`devflow/README.md`、`devflow/DESIGN.md`、`package.json`（6.0.0）、`real-task-scenario.md`，新增 ADR 0015 / 0016 / 0017 并回写 ADR 0009 / 0014 取代状态。验证：`npm run check` 8 套测试 25/25 全部通过。
 
 - 2026-12-17 17:32 发布 v5.0.0（起点 v4.3.3）：内容为验收驱动结构性重构与实跑后收紧——默认产物 requirements/plan/run/result、显式 phase 状态机、批准哈希（requirements/plan/spec 纳入 plan_hash）、标准路径强制 tasks/Tn.md 任务契约、耗时账与耗时摘要、门 3 强制 manual-test.md 与 implementation.md（Mermaid）、风险分级实现通道（低 controller / 普通·高 implementer subagent）且所有评审强制独立 reviewer subagent（风险只调核查深度）、skills 式派发（新上下文窗口、只传提示与文件指针、按流程执行即授权派发）、缺口扫描与拍板项门 1 前置、模板归位（decisions/implementer-prompt 入 templates/，decisions-template 更名 decisions.md）、零依赖 workflow-check 检查器；`package.json` 4.3.3 → 5.0.0，README 安装 ref 同步 @v5.0.0；tag 沿用附注约定。验证：`npm run check` 通过（context-meter 14 项、workflow-check 38 项、skill-check PASS）、`node --check`、`bash -n`、`git diff --check` 干净。
 - 2026-12-04 15:38 发布 v4.3.3（起点 v4.3.2）：内容为三轮清单可读性改动——约束 / 决策 / 验收改有序列表（`531d7d6`）；有序列表范围补到非目标 / 反向目标 / 失败形态、授权项、任务完成标准、完成报告判断项，并把「会被别处按条回指才编号」判据写进 `self-check.md` 第 9 条（`1120539`）；人工测试清单由六列表改 `- [ ]` 任务列表，勾选即通过，汇总口径改为已勾选 / 未勾选，`SKILL.md` 阶段 5 与完成报告第 5 节同步（`08e86e3`）；`package.json` 4.3.2 → 4.3.3，两份 README 安装 ref 同步 @v4.3.3；tag 沿用附注约定。验证：`skill-check.sh` PASS、`git diff --check` 干净、模板围栏偶数。
@@ -181,10 +175,6 @@
   - `design-template.md` 技术栈与依赖约束节补视觉约束写法:有 DESIGN.md 以引用写入(「视觉遵循 DESIGN.md(路径);本次例外:…」),不复述 token 值;无且涉及 UI 时留痕临时依据。经 plan.md 全局约束沿 implementer/reviewer 简报自动传递(既有约束链,零改动)
   - 边界:本包不内置 DESIGN.md 解析/校验(避免重复造轮子与前端依赖侵入通用包),机检由项目侧以 `@google/design.md` npm 包接入 lint,controller 经 verification 重跑覆盖
 - 2026-10-13 10:33 发布 v3.3.0(起点 v3.2.3):内容即上方 DESIGN.md 支持条目;实项目首验(pi-notes 便签板,77 用例全过)见「最近验证」,婉拒留痕与静默行两分支待补测;安装 ref 同步根 README 与 devflow/README(@v3.2.1 → @v3.3.0);tag 沿用附注约定
-
-## 进行中
-
-无。
 
 ## 待办
 
