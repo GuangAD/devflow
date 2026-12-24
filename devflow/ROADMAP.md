@@ -12,6 +12,7 @@
 
 ## 已完成
 
+- 2026-12-24 升级门 2 可审查性（`SKILL.md`、`gate2-plan.md`、`templates/plan.md`、`templates/task.md`）：落盘前按判据（不设题数上限）用 `devflow-grilling` 拍板真实技术分歧；`plan.md` 增加文件职责表、3--6 步主链路数据流与 `Review Focus`；`tasks/Tn.md` 升级为 `Consumes/Produces` + 实现思路 + 禁止裸代码的带三要素用途注释精简骨架。验证：`skill-structure.test.mjs` 3/3 通过（总计 34,339 bytes ≤ 35 KB）并已同步三宿主全局安装。
 - 2026-12-24 基于外部实跑（`calculate-pi`）回流加固 6 项硬门禁：单工作区 `startTask` 串行硬门禁与 `next` 提示；`parseTestCounts` 剥离 ANSI 转义码修复 Vitest 彩色输出识别；`computeCodeFingerprint` 改用排除运行态产物后的 `ls-tree` 内容哈希终结簿记提交假失效；`init`/`pack` 自动向 `.git/info/exclude` 排除 `.review/` 且 `render` 过滤运行态统计；分段增量计时修复回门重叠、`recordReview final` 禁止双轴复用同一 reviewer、`SKILL.md`/`execution.md` 禁止 `reopen` 自批并要求 `task done` 后调用 `context_usage`；`resolveGitCwd` 修复跨目录调用取错仓库。验证：`npm run check` 9 套 30/30 全绿并已同步三宿主全局安装。
 
 - 2026-12-24 新增 Claude Code 原生 Mod 适配器（`devflow/adapters/claude/`，通过 `$.tool.register` + `$.session.usage()` 注册进程内只读 `context_usage`，免 MCP 子进程且不改 `settings.json`），将 `claude` 目标接入 `devflow install`（8 技能 + `devflow-context` Mod 装入 `~/.claude/skills/`）；主会话上下文交接阈值统一调整为 ≥ 65% 且不再以「宿主无法自动压缩」为前提；同步 `CAPABILITIES.md`、`README.md`、`devflow/README.md`、`DESIGN.md`、`CONTEXT.md`、`package.json` 与测试。验证：`npm run check` 9 套 28/28、`claude plugin validate`、`claude plugin test` 4/4 全部通过。
