@@ -16,7 +16,7 @@ devflow 的核心目标是用最少的人工注意力完成可信的软件交付
 
 1. **三道门清晰分工**
    - **门 1（需求与评判）**：产出确定的需求方案与可断言的细节评判标准（AC）。
-   - **门 2（方案与蓝图）**：产出确认的解决方案、技术架构、可测试边界、开发实现思路与代码蓝图。
+   - **门 2（方案与蓝图）**：产出确认的解决方案 、技术架构、可测试边界、开发实现思路与代码蓝图。
    - **门 3（交付与验收）**：产出代码实现（附机器不可篡改的验收台账）、技术文档与极简待测试文档。
 2. **最大化自动化验证、最小化人工确认**
    - 在开发过程中尽量通过分层自动化测试与 CLI 硬门禁将可确定部分验证无误，把人工确认压缩到机器确实无法替代的最小集合。
@@ -432,15 +432,15 @@ devflow/
 
 ### 4.1 技能收拢映射表（12 -> 7，总量 ~105 KB -> ≤ 35 KB）
 
-| v6 新技能名        | 合并 / 对应原技能                                                         | 独立触发场景                        | 核心职责边界                                                                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v6 新技能名        | 合并 / 对应原技能                                                         | 独立触发场景                        | 核心职责边界                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `devflow`          | `devflow-dev` + `devflow-dev-resume` + `devflow-verification`（精简口径） | `/dev`、`/dev-resume`、验收驱动开发 | 对话式三道门主工作流、零非必要打断连续自治、恢复入口、后台静默编排 CLI、门内自主裁决；细节渐进披露到 4 份精简 references（`gate1-requirements.md`、`gate2-plan.md`、`execution.md`、`gate3-delivery.md`） |
-| `devflow-tdd`      | `devflow-tdd`（升级）                                                     | `/tdd`、测试先行开发                | 红绿循环、Seam 选点、独立期望值、四类反模式（含 **Mock Drift**）、「命名捕获的故障」门禁、防复发反向验证                                                                  |
-| `devflow-review`   | `devflow-code-review`（更名升级）                                         | `/code-review`、独立评审            | 独立 reviewer subagent 纪律、防预判放行、实现层 Critical / Important 自动修复复审（方向/红线类才打断）、单任务评审 + 门 3 **Spec / Standards 双轴并行终审**（含 12 条 Fowler 坏味道基线） |
-| `devflow-grilling` | `devflow-grilling`（精简）                                                | `/grilling`、需求拷问               | design tree 整轮访谈、可自定清单 vs 必须问清单、反向测试、收敛共识                                                                                                        |
-| `devflow-debug`    | `devflow-debugging`（更名精简）                                           | `/debugging`、修 bug 排障           | 根因先行四步法：先建复现红信号 -> 定位根因 -> 单变量假设验证 -> 回归测试与三次失败架构停机                                                                                |
-| `devflow-inspect`  | `devflow-dev-onboard` + `devflow-dev-backlog` + `devflow-dev-review`      | `/onboard`、`/backlog`、架构巡检    | 统一只读项目洞察（三模式按需披露）：入职分层认知（移除对不存在 `DECISIONS.md` 的硬卡死）、待办欠账盘点、代码库深度模块/摩擦点巡检                                         |
-| `devflow-docs`     | `devflow-dev-doc` + `devflow-domain-docs`                                 | `/dev-doc`、术语与 ADR 沉淀         | 统一长期知识沉淀：`CONTEXT.md` 词汇表、`DECISIONS.md` 判断记录、`docs/adr/` 三关架构决策                                                                                  |
+| `devflow-tdd`      | `devflow-tdd`（升级）                                                     | `/tdd`、测试先行开发                | 红绿循环、Seam 选点、独立期望值、四类反模式（含 **Mock Drift**）、「命名捕获的故障」门禁、防复发反向验证                                                                                                  |
+| `devflow-review`   | `devflow-code-review`（更名升级）                                         | `/code-review`、独立评审            | 独立 reviewer subagent 纪律、防预判放行、实现层 Critical / Important 自动修复复审（方向/红线类才打断）、单任务评审 + 门 3 **Spec / Standards 双轴并行终审**（含 12 条 Fowler 坏味道基线）                 |
+| `devflow-grilling` | `devflow-grilling`（精简）                                                | `/grilling`、需求拷问               | design tree 整轮访谈、可自定清单 vs 必须问清单、反向测试、收敛共识                                                                                                                                        |
+| `devflow-debug`    | `devflow-debugging`（更名精简）                                           | `/debugging`、修 bug 排障           | 根因先行四步法：先建复现红信号 -> 定位根因 -> 单变量假设验证 -> 回归测试与三次失败架构停机                                                                                                                |
+| `devflow-inspect`  | `devflow-dev-onboard` + `devflow-dev-backlog` + `devflow-dev-review`      | `/onboard`、`/backlog`、架构巡检    | 统一只读项目洞察（三模式按需披露）：入职分层认知（移除对不存在 `DECISIONS.md` 的硬卡死）、待办欠账盘点、代码库深度模块/摩擦点巡检                                                                         |
+| `devflow-docs`     | `devflow-dev-doc` + `devflow-domain-docs`                                 | `/dev-doc`、术语与 ADR 沉淀         | 统一长期知识沉淀：`CONTEXT.md` 词汇表、`DECISIONS.md` 判断记录、`docs/adr/` 三关架构决策                                                                                                                  |
 
 ### 4.2 提示词反膨胀与写作铁律（借鉴 `writing-for-agents`）
 
