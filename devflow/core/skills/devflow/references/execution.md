@@ -3,6 +3,7 @@
 ## 1. 派发与隔离
 
 - 用户按 devflow 启动即视为授权按风险派发 implementer 与 reviewer subagent，中途不再索要授权。
+- **单工作区严格串行**：同一时间只允许一个任务处于 `in_progress`（CLI 硬拦截）；未完成当前任务的 `verify` -> `review` -> `task done` 前，不得并行开工其他 ready 任务，避免代码指纹互相失效与 diff 串味。
 - 每次派发使用全新上下文窗口，只传精简任务提示与文件路径（`tasks/Tn.md`、`.review/<scope>/review-package-rN.md`），绝不粘贴主会话历史。
 - implementer 不提交、不改批准物、不派子代理；其报告不是最终测试证据，controller 必须亲自运行 `devflow verify`。
 
@@ -19,5 +20,6 @@
 
 ## 4. 上下文与诚实口径
 
-- 当 `context_usage` 读数 ≥ 65%（或宿主无读数且反复回翻接口/文档）时，无论宿主是否支持自动压缩，均在当前任务 `task done` 后停下交接，提示用户「开新会话发一句『继续 devflow』即可接续」。
+- 每次 `task done` 后主动调用 `context_usage`；读数 ≥ 65%（或宿主无读数且反复回翻接口/文档）时，无论宿主是否支持自动压缩，均在当前边界停下交接，提示用户「开新会话发一句『继续 devflow』即可接续」。
+- 任何 `gate <1|2> reopen` 后必须停下等用户重新确认，严禁 Agent 自行静默自批。
 - 任何完成声称必须对应本回合实跑命令、退出码与 `verification/` 日志；禁止用「应该可以」或重跑 flaky test 掩盖失败。

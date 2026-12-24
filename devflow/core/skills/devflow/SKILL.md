@@ -41,17 +41,17 @@ description: 验收驱动的对话式开发主工作流（含状态恢复）。�
 
 后台运行 `devflow gate 2 request <dir>` 校验 DAG 与 AC 100% 映射，只呈报技术路线、架构与测试缝隙、任务切分与人工测试举证，停下等用户确认。
 
-用户确认后，后台运行 `devflow gate 2 approve <dir>`，按项目授权提交批准物，**立即无缝进入开发闭环直达门 3**。若开发期突破已批准边界，先运行 `devflow gate <1|2> reopen <dir>` 正式回门再重批。
+用户确认后，后台运行 `devflow gate 2 approve <dir>`，按项目授权提交批准物，**立即无缝进入开发闭环直达门 3**。若开发期突破已批准边界，运行 `devflow gate <1|2> reopen <dir>` 后必须停下呈报变更点并等用户再次确认，严禁自行连续 `reopen` -> `request` -> `approve`。
 
 ## 3. 门间自治 -- 逐任务实现、验证与评审
 
-读 [references/execution.md](references/execution.md)。循环运行 `devflow next <dir>` 取可开工任务：
+读 [references/execution.md](references/execution.md)。**同一工作区严格逐任务串行**：一次只推进一个任务直到 `task done`，严禁并行派发多个 implementer 或在上一任务评审未结束时提前开工下一任务（仅门 3 双轴只读终审允许并行）。循环运行 `devflow next <dir>` 取单个可开工任务：
 
 1. `devflow task start <dir> <Tn>` 记录基准提交。
 2. 低风险局部任务由 controller 直接实现；普通/高风险任务派发新上下文 implementer subagent（读取 [references/templates/implementer-prompt.md](references/templates/implementer-prompt.md)）。高风险任务先跑 `devflow verify <dir> <Tn> --red -- <cmd>` 留红测证据，再按 `devflow-tdd` 实现。
 3. 提交改动后，controller 亲自跑 `devflow verify <dir> <Tn> -- <cmd>` 落盘真实日志与反作弊检查。
 4. 运行 `devflow pack <dir> <Tn>` 生成精确 diff 包，派发独立 reviewer subagent 按 `devflow-review` 评审，用 `devflow review` 登记裁决。实现层 Critical 与 Important 自动进修复环并复审，不中途打断用户。
-5. 运行 `devflow task done <dir> <Tn>` 通过硬门禁后，直接进入下一个任务。
+5. 运行 `devflow task done <dir> <Tn>` 通过硬门禁后，调用 `context_usage` 检查占比（≥ 65% 即在当前边界停下交接），否则直接进入下一个任务。
 
 ## 4. 门 3 -- 代码实现、技术文档与待测试文档
 

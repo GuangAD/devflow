@@ -28,7 +28,7 @@ async function createRepo(t) {
 	git(["init"]);
 	git(["config", "user.email", "test@devflow.local"]);
 	git(["config", "user.name", "Devflow Test"]);
-	await writeFile(join(dir, ".gitignore"), "**/.review/\n.devflow-test-logs/\n", "utf8");
+	await writeFile(join(dir, ".gitignore"), ".devflow-test-logs/\n", "utf8");
 	await writeFile(join(dir, "calc.mjs"), "export const double = (n) => n * 2;\n", "utf8");
 	await writeFile(
 		join(dir, "calc.test.mjs"),
@@ -82,6 +82,10 @@ test("端到端三道门 + pack + manual-test 未勾选强绑定 + accepted 清�
 	assert.match(packContent, /Review Package -- T1/);
 	assert.match(packContent, /Number\(n\) \* 2/);
 
+	// 即使仓库 .gitignore 未写 .review/，CLI 自动写入 .git/info/exclude，git status 不得暴露 .review/
+	const gitStatusRes = spawnSync("git", ["status", "--porcelain"], { cwd: dir, encoding: "utf8", windowsHide: true });
+	assert.equal(gitStatusRes.stdout.includes(".review/"), false, `临时 .review/ 应被自动忽略：${gitStatusRes.stdout}`);
+
 	assert.equal(runDevflow(["verify", planDir, "T1", "--", "node", "--test", "calc.test.mjs"], dir).status, 0);
 	assert.equal(
 		runDevflow(["review", planDir, "T1", "--verdict", "pass", "--reviewer", "rev-subagent-1"], dir).status,
@@ -108,6 +112,14 @@ test("端到端三道门 + pack + manual-test 未勾选强绑定 + accepted 清�
 		runDevflow(["review", planDir, "final", "--axis", "spec", "--verdict", "pass", "--reviewer", "rev-spec"], dir).status,
 		0,
 	);
+	// 门 3 双轴终审禁止复用同一个 reviewer ID
+	const dupReviewerRes = runDevflow(
+		["review", planDir, "final", "--axis", "standards", "--verdict", "pass", "--reviewer", "rev-spec"],
+		dir,
+	);
+	assert.notEqual(dupReviewerRes.status, 0);
+	assert.match(dupReviewerRes.stderr, /禁止复用同一 reviewer/);
+
 	assert.equal(
 		runDevflow(["review", planDir, "final", "--axis", "standards", "--verdict", "pass", "--reviewer", "rev-std"], dir).status,
 		0,
@@ -157,9 +169,12 @@ test("端到端三道门 + pack + manual-test 未勾选强绑定 + accepted 清�
 
 	const implAfterCheck = await readFile(join(planDir, "implementation.md"), "utf8");
 	assert.ok(implAfterCheck.includes("`route-$&-page.mjs`"), "含 $& 的文件名在刷新 implementation.md 时不得被正则替换破坏");
+	assert.equal(implAfterCheck.includes("state.json"), false, "implementation.md 改动表应过滤计划运行态簿记文件");
 	assert.equal((implAfterCheck.match(/<!-- devflow:facts:start -->/g) ?? []).length, 1);
 
 	await assert.rejects(() => stat(join(planDir, ".review")));
 	assert.equal((await stat(join(planDir, "verification"))).isDirectory(), true);
 	assert.equal(runDevflow(["check", planDir], dir).status, 0);
+	// 从仓库外部目录跨目录调用 devflow check 也必须正确定位 planDir 所在仓库
+	assert.equal(runDevflow(["check", planDir], tmpdir()).status, 0);
 });

@@ -8,9 +8,11 @@
 
 **v6.0.0 轻量 CLI 驱动的硬门禁架构已全部完成 Phase 1--4 实现与回归验证（2026-12-23）。** 零依赖 Node CLI（`devflow/bin/devflow.mjs` + `devflow/lib/`）统一接管 `state.json` 状态机、LF 归一化哈希冻结、`gate <1|2> reopen` 正式回门、自动计时、真实命令取证与静态 diff 反作弊、只读代码指纹防漂移评审、`manual-test.md` 勾选强绑定与只读 `result.md` 渲染、用户级诊断日志（`~/.agents/devflow/logs/` 与 `devflow logs`），以及跨平台 `devflow install`（支持 Codex / pi / Claude Code 三宿主，同步安装 CLI 本体至 `~/.agents/devflow/` 修复寻址断链并自动清理旧版托管技能）；共享技能从 12 个（~105 KB）收拢至 8 个（7 个核心开发技能 + 1 个独立诊断技能 `devflow-diagnose`，总计 ≤ 35 KB），确立「纯对话推进、门间零非必要打断」与门 3 Spec / Standards 双轴并行终审；Codex 适配器重构为仅 `SessionStart` 单钩子 + MCP 按需直读 rollout，Claude Code 新增原生 Mod（`$.tool.register` + `$.session.usage()`）；废除脆性中文文案 grep，改用 9 套行为与结构不变量测试。
 
-已完成的静态与行为回归证据：`npm run check` 9 套测试 28/28 全部通过（`cli-gates`、`cli-verify`、`cli-render`、`cli-logger`、`codex-adapter`、`pi-adapter`、`claude-adapter`、`installer`、`skill-structure`），`claude plugin validate` 与 `claude plugin test`（4/4）全部通过，技能总体积在 35,000 bytes 预算内，CLI 与适配器零外部依赖。上述结果不代替外部真实项目实跑验收。
+已完成的静态与行为回归证据：`npm run check` 9 套测试 30/30 全部通过（`cli-gates`、`cli-verify`、`cli-render`、`cli-logger`、`codex-adapter`、`pi-adapter`、`claude-adapter`、`installer`、`skill-structure`），`claude plugin validate` 与 `claude plugin test`（4/4）全部通过，技能总体积在 35,000 bytes 预算内，CLI 与适配器零外部依赖。外部首轮实跑（`calculate-pi`，5 句对话 / 1.7 分钟用户等待 / 7 任务 / 125 单测 + E2E）暴露的 6 项 CLI 与流程问题已全部回流加固并通过回归验证。
 
 ## 已完成
+
+- 2026-12-24 基于外部实跑（`calculate-pi`）回流加固 6 项硬门禁：单工作区 `startTask` 串行硬门禁与 `next` 提示；`parseTestCounts` 剥离 ANSI 转义码修复 Vitest 彩色输出识别；`computeCodeFingerprint` 改用排除运行态产物后的 `ls-tree` 内容哈希终结簿记提交假失效；`init`/`pack` 自动向 `.git/info/exclude` 排除 `.review/` 且 `render` 过滤运行态统计；分段增量计时修复回门重叠、`recordReview final` 禁止双轴复用同一 reviewer、`SKILL.md`/`execution.md` 禁止 `reopen` 自批并要求 `task done` 后调用 `context_usage`；`resolveGitCwd` 修复跨目录调用取错仓库。验证：`npm run check` 9 套 30/30 全绿并已同步三宿主全局安装。
 
 - 2026-12-24 新增 Claude Code 原生 Mod 适配器（`devflow/adapters/claude/`，通过 `$.tool.register` + `$.session.usage()` 注册进程内只读 `context_usage`，免 MCP 子进程且不改 `settings.json`），将 `claude` 目标接入 `devflow install`（8 技能 + `devflow-context` Mod 装入 `~/.claude/skills/`）；主会话上下文交接阈值统一调整为 ≥ 65% 且不再以「宿主无法自动压缩」为前提；同步 `CAPABILITIES.md`、`README.md`、`devflow/README.md`、`DESIGN.md`、`CONTEXT.md`、`package.json` 与测试。验证：`npm run check` 9 套 28/28、`claude plugin validate`、`claude plugin test` 4/4 全部通过。
 

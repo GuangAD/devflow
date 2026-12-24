@@ -85,6 +85,15 @@ test("parseTestCounts 解析多种主流测试运行器输出", () => {
 		parseTestCounts("      Tests  0 passed (0)"),
 		{ runner: "jest-vitest", passed: 0, failed: 0, skipped: 0, total: 0 },
 	);
+	// 真实 Vitest 带 ANSI 颜色转义码输出必须剥离后再解析，防止退化为 unknown
+	assert.deepEqual(
+		parseTestCounts("\u001b[2m      Tests  \u001b[22m  \u001b[1m\u001b[32m125 passed\u001b[39m\u001b[22m\u001b[90m (125)\u001b[39m"),
+		{ runner: "jest-vitest", passed: 125, failed: 0, skipped: 0, total: 125 },
+	);
+	assert.deepEqual(
+		parseTestCounts("\u001b[2m      Tests  \u001b[22m  \u001b[1m\u001b[32m0 passed\u001b[39m\u001b[22m\u001b[90m (0)\u001b[39m"),
+		{ runner: "jest-vitest", passed: 0, failed: 0, skipped: 0, total: 0 },
+	);
 });
 
 test("scanDiffAntiCheat 拦截测试文件新增 skip 并忽略文档/普通源码误报", () => {
@@ -155,6 +164,29 @@ test("computeCodeFingerprint 感知未跟踪新目录内部文件及中文路径
 	await writeFile(join(dir, "newdir", "中文模块.mjs"), "export const v = 2;\n", "utf8");
 	const fp2 = (await computeCodeFingerprint(dir)).fingerprint;
 	assert.notEqual(fp2, fp1);
+});
+
+test("computeCodeFingerprint 提交计划簿记文档不击穿代码指纹，提交源码立即变化", async (t) => {
+	const { dir, git } = await createTestableRepo(t);
+	const planDir = await setupHighRiskTask(dir, git);
+
+	const beforeBookkeeping = (await computeCodeFingerprint(dir, planDir)).fingerprint;
+
+	// 修改并真正 commit 计划目录内的运行态簿记/渲染文档（HEAD 提交号会变，但代码树未变）
+	await writeFile(join(planDir, "implementation.md"), "# 技术实现文档\n", "utf8");
+	await writeFile(join(planDir, "result.md"), "# 验收结果\n", "utf8");
+	git(["add", "docs"]);
+	git(["commit", "-m", "docs: bookkeeping only"]);
+
+	const afterBookkeeping = (await computeCodeFingerprint(dir, planDir)).fingerprint;
+	assert.equal(afterBookkeeping, beforeBookkeeping);
+
+	// 哪怕只改一行源码并 commit，指纹必须立刻变化
+	await writeFile(join(dir, "app.mjs"), "export function add(a, b) { return a + b; }\n", "utf8");
+	git(["add", "app.mjs"]);
+	git(["commit", "-m", "feat: real code change"]);
+	const afterCodeChange = (await computeCodeFingerprint(dir, planDir)).fingerprint;
+	assert.notEqual(afterCodeChange, beforeBookkeeping);
 });
 
 test("高风险先红后绿、独立评审防自审、以及评审后改代码触发指纹失效硬拦截", async (t) => {

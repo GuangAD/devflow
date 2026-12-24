@@ -3,8 +3,8 @@
  *
  * `result.md` 100% 由 `state.json`、`manual-test.md` 与 `git log` 确定性生成，LLM 不得手工篡改。
  */
-import { join, resolve } from "node:path";
-import { getDiffNumstat, getHeadCommit, listCommits } from "./git.mjs";
+import { join, relative, resolve } from "node:path";
+import { getDiffNumstat, getHeadCommit, getRepoRoot, isPlanRuntimeArtifact, listCommits, resolveGitCwd } from "./git.mjs";
 import { compareTaskIds, normalizeLf, parseManualTest, parseRequirements } from "./parser.mjs";
 import { atomicWriteFile, readOptionalText } from "./state.mjs";
 
@@ -243,15 +243,22 @@ export function buildImplementationFactsBlock({ state, numstat, commits }) {
  */
 export async function renderPlanArtifacts({ planDir, state, cwd, refreshImplementation = true }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
+	const repoRoot = getRepoRoot(repoCwd);
+	const planRelPrefix = repoRoot ? relative(repoRoot, dir).replace(/\\/g, "/") : null;
+	const effectivePrefix = planRelPrefix && !planRelPrefix.startsWith("..") ? planRelPrefix : null;
+
 	const reqText = (await readOptionalText(join(dir, "requirements.md"))) ?? "";
 	const req = parseRequirements(reqText);
 	const manualText = await readOptionalText(join(dir, "manual-test.md"));
 	const manualTest = manualText !== null ? parseManualTest(manualText) : null;
 
 	const baseCommit = state.approvals?.gate2?.planBaselineCommit ?? state.baseline?.commit ?? null;
-	const headCommit = getHeadCommit(cwd);
-	const commits = listCommits(baseCommit, headCommit, cwd);
-	const numstat = getDiffNumstat(baseCommit, headCommit, cwd);
+	const headCommit = getHeadCommit(repoCwd);
+	const commits = listCommits(baseCommit, headCommit, repoCwd);
+	const rawNumstat = getDiffNumstat(baseCommit, headCommit, repoCwd);
+	// 排除计划目录内的临时评审包、日志与簿记文件，确保技术文档硬事实表只聚焦真实代码与冻结契约
+	const numstat = rawNumstat.filter((item) => !isPlanRuntimeArtifact(item.file, effectivePrefix));
 
 	const resultMd = buildResultMarkdown({ state, acItems: req.items, manualTest, commits });
 	const resultPath = join(dir, "result.md");

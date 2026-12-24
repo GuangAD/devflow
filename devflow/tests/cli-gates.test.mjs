@@ -218,7 +218,9 @@ test("门 2 批准窗口复检、偷增任务拦截与 gate 1/2 reopen 回门同
 	assert.match(checkAddedTask.errors.join("\n"), /新增了 tasks\/T3\.md/);
 	await rm(join(planDir, "tasks", "T3.md"));
 
-	// 3. 正式回门 2：修改 T1 元数据并删除 T2 -> 重批后移除 T2、更新 T1，且 planBaselineCommit 保持首次基线不前移
+	// 3. 正式回门 2：修改 T1 元数据并删除 T2 -> 重批后移除 T2、更新 T1，planBaselineCommit 保持首次基线，且不重叠计入 developing 耗时
+	const gate2ExecBeforeReopen = app2.state.timing.phases.gate2.execMs;
+	await new Promise((r) => setTimeout(r, 1100));
 	const reopened2 = await reopenGate(planDir, 2, { reason: "合并 T2 进 T1" });
 	assert.equal(reopened2.phase, "draft-plan");
 	await rm(join(planDir, "tasks", "T2.md"));
@@ -231,6 +233,12 @@ test("门 2 批准窗口复检、偷增任务拦截与 gate 1/2 reopen 回门同
 	const reApproved2 = await approveGate(planDir, 2, { cwd: repo });
 	assert.equal(reApproved2.phase, "developing");
 	assert.equal(reApproved2.state.approvals.gate2.planBaselineCommit, firstBaseline);
+	// developing 期间等待的 1.1s 计入 developing，不得被重复算进 gate2.execMs
+	assert.ok(reApproved2.state.timing.phases.developing.execMs >= 1000);
+	assert.ok(
+		reApproved2.state.timing.phases.gate2.execMs - gate2ExecBeforeReopen < 1000,
+		"reopen 重批门 2 不得把 developing 时段重叠计入 gate2.execMs",
+	);
 	assert.deepEqual(Object.keys(reApproved2.state.tasks), ["T1"]);
 	assert.equal(reApproved2.state.tasks.T1.risk, "high");
 	assert.deepEqual(reApproved2.state.tasks.T1.ac, ["AC-1", "AC-2"]);
@@ -247,4 +255,28 @@ test("门 2 批准窗口复检、偷增任务拦截与 gate 1/2 reopen 回门同
 	const afterReopen1Gate2 = await approveGate(planDir, 2, { cwd: repo });
 	assert.equal(afterReopen1Gate2.state.tasks.T1.status, "pending");
 	assert.equal(afterReopen1Gate2.state.approvals.gate2.planBaselineCommit, firstBaseline);
+});
+
+test("单工作区串行硬门禁：已有进行中任务时拒绝并行 startTask，允许同任务幂等重入", async (t) => {
+	const repo = await createTempRepo(t);
+	const { planDir } = await initPlan({ slug: "serial-only", cwd: repo });
+	await writeFile(join(planDir, "requirements.md"), VALID_REQ, "utf8");
+	await requestGate(planDir, 1, { cwd: repo });
+	await approveGate(planDir, 1, { cwd: repo });
+
+	// T1 与 T2 互不依赖、同时处于 ready 集合
+	await writeFile(join(planDir, "plan.md"), VALID_PLAN, "utf8");
+	await writeFile(join(planDir, "tasks", "T1.md"), makeTask({ id: "T1", title: "过滤核心", ac: ["AC-1"], dependsOn: [] }), "utf8");
+	await writeFile(join(planDir, "tasks", "T2.md"), makeTask({ id: "T2", title: "空查询处理", ac: ["AC-2"], dependsOn: [] }), "utf8");
+	assert.equal((await requestGate(planDir, 2, { cwd: repo })).ok, true);
+	await approveGate(planDir, 2, { cwd: repo });
+
+	const nextBefore = await getNextTasks(planDir);
+	assert.deepEqual(nextBefore.ready, ["T1", "T2"]);
+
+	// 启动 T1 后，对 T1 幂等重入允许，但尝试并发启动 T2 必须被硬拦截
+	await startTask(planDir, "T1", { cwd: repo });
+	const reenter = await startTask(planDir, "T1", { cwd: repo });
+	assert.equal(reenter.task.status, "in_progress");
+	await assert.rejects(() => startTask(planDir, "T2", { cwd: repo }), /单工作区串行限制.*T1/);
 });

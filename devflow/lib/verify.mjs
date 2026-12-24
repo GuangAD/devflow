@@ -4,12 +4,25 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { computeCodeFingerprint, getDiffSinceBase } from "./git.mjs";
+import { computeCodeFingerprint, getDiffSinceBase, resolveGitCwd } from "./git.mjs";
 import { normalizeLf } from "./parser.mjs";
 import { atomicWriteFile, formatLocalIso, readState, writeState } from "./state.mjs";
 
 /** 命令执行输出最大缓冲（32 MB）。 */
 const VERIFY_MAX_BUFFER = 32 * 1024 * 1024;
+
+/** 匹配终端 ANSI 颜色与光标控制转义码（Vitest/Jest 等彩色输出必须先剥离再解析）。 */
+const ANSI_ESCAPE_PATTERN = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><~]/g;
+
+/**
+ * 剥离文本中的终端 ANSI 颜色与控制转义序列。
+ *
+ * @param {string} text 原始输出文本。
+ * @returns {string} 纯文本内容。
+ */
+export function stripAnsi(text) {
+	return String(text).replace(ANSI_ESCAPE_PATTERN, "");
+}
 
 /** 识别测试文件路径的正则集合（含 JS/TS/Go/Rust/Java 后缀及 Python `test_*.py` 前缀）。 */
 const TEST_FILE_PATTERN =
@@ -38,7 +51,7 @@ const ASSERTION_PATTERN = /\b(?:assert(?:_[a-z]+)?!?\s*\(|assert\.[a-zA-Z]+\s*\(
  * @returns {{ runner: string, passed: number | null, failed: number | null, skipped: number | null, total: number | null }} 解析结果。
  */
 export function parseTestCounts(output) {
-	const text = normalizeLf(output);
+	const text = stripAnsi(normalizeLf(output));
 
 	// Node built-in test runner (`node --test`)
 	const nodePass = text.match(/^[ℹ#]\s*pass\s+(\d+)\s*$/m);
@@ -225,6 +238,7 @@ export async function runVerification({
 	cwd,
 }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
@@ -244,7 +258,7 @@ export async function runVerification({
 	const childEnv = { ...process.env };
 	delete childEnv.NODE_TEST_CONTEXT;
 	const child = spawnSync(cmdText, {
-		cwd,
+		cwd: repoCwd,
 		env: childEnv,
 		shell: true,
 		encoding: "utf8",
@@ -267,7 +281,7 @@ export async function runVerification({
 		`scope: ${scope}`,
 		`kind: ${kind}`,
 		`time: ${formatLocalIso(now)}`,
-		`cwd: ${resolve(cwd)}`,
+		`cwd: ${resolve(repoCwd)}`,
 		`command: ${cmdText}`,
 		`exitCode: ${exitCode}`,
 		`durationMs: ${durationMs}`,
@@ -281,12 +295,12 @@ export async function runVerification({
 	].join("\n");
 	await atomicWriteFile(logAbs, logBody);
 
-	const { fingerprint, head } = await computeCodeFingerprint(cwd, dir);
+	const { fingerprint, head } = await computeCodeFingerprint(repoCwd, dir);
 	const tests = parseTestCounts(combinedOutput);
 	const baseCommit = isFinal
 		? state.approvals.gate2.planBaselineCommit ?? state.baseline.commit
 		: state.tasks[scope].baseCommit ?? state.approvals.gate2.planBaselineCommit;
-	const diffText = getDiffSinceBase(baseCommit, cwd);
+	const diffText = getDiffSinceBase(baseCommit, repoCwd);
 	const antiCheat = scanDiffAntiCheat(diffText);
 
 	const errors = [];

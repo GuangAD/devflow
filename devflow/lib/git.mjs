@@ -5,10 +5,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
 import { normalizeLf } from "./parser.mjs";
-import { atomicWriteFile } from "./state.mjs";
+import { atomicWriteFile, readOptionalText } from "./state.mjs";
 
 /** Git 命令输出最大缓冲（32 MB），防止较大 diff 被截断。 */
 const GIT_MAX_BUFFER = 32 * 1024 * 1024;
@@ -44,6 +44,70 @@ export function runGit(args, cwd) {
 export function getRepoRoot(cwd) {
 	const res = runGit(["rev-parse", "--show-toplevel"], cwd);
 	return res.ok ? resolve(res.stdout.trim()) : null;
+}
+
+/**
+ * 优先按 `planDir` 向上定位其所属 Git 仓库根，修复跨目录调用 `devflow check / render / gate` 时误用当前 shell 目录的问题。
+ *
+ * @param {string | null | undefined} planDir 计划目录路径。
+ * @param {string} fallbackCwd 回退工作目录。
+ * @returns {string} 目标仓库根或回退工作目录。
+ */
+export function resolveGitCwd(planDir, fallbackCwd) {
+	if (planDir) {
+		const target = resolve(planDir);
+		const fromPlan = getRepoRoot(target) ?? getRepoRoot(dirname(target));
+		if (fromPlan) return fromPlan;
+	}
+	return getRepoRoot(fallbackCwd) ?? resolve(fallbackCwd);
+}
+
+/**
+ * 检查相对路径是否已被 Git 忽略（`.gitignore` 或 `.git/info/exclude`）。
+ *
+ * @param {string} relPath 相对仓库根路径。
+ * @param {string} cwd 工作目录。
+ * @returns {boolean} 是否被忽略。
+ */
+export function isPathIgnored(relPath, cwd) {
+	const repoRoot = getRepoRoot(cwd);
+	if (!repoRoot) return false;
+	const res = runGit(["check-ignore", "-q", "--", relPath], repoRoot);
+	return res.ok;
+}
+
+/**
+ * 确保当前仓库将 `**\/.review/` 纳入 Git 忽略规则。
+ *
+ * 若仓库 `.gitignore` 尚未忽略 `.review/`，自动幂等写入 `.git/info/exclude`（Git 本地私有排除文件），
+ * 既杜绝临时评审包被误提交污染 Git 历史，又不修改用户的 `.gitignore` 文件。
+ *
+ * @param {string} cwd 仓库内目录。
+ * @returns {Promise<{ excluded: boolean, addedToInfoExclude: boolean }>} 处理结果。
+ */
+export async function ensureReviewExcluded(cwd) {
+	const repoRoot = getRepoRoot(cwd);
+	if (!repoRoot) return { excluded: false, addedToInfoExclude: false };
+	if (isPathIgnored("docs/plans/.review/check.md", repoRoot)) {
+		return { excluded: true, addedToInfoExclude: false };
+	}
+
+	const gitDirRes = runGit(["rev-parse", "--git-dir"], repoRoot);
+	if (!gitDirRes.ok) return { excluded: false, addedToInfoExclude: false };
+	const gitDir = resolve(repoRoot, gitDirRes.stdout.trim());
+	const excludeFile = join(gitDir, "info", "exclude");
+	const existing = (await readOptionalText(excludeFile)) ?? "";
+	const lines = normalizeLf(existing)
+		.split("\n")
+		.map((l) => l.trim());
+	if (lines.includes("**/.review/") || lines.includes(".review/")) {
+		return { excluded: true, addedToInfoExclude: false };
+	}
+
+	await mkdir(dirname(excludeFile), { recursive: true });
+	const prefix = existing.length > 0 && !existing.endsWith("\n") ? "\n" : "";
+	await appendFile(excludeFile, `${prefix}# devflow temporary review packages\n**/.review/\n`, "utf8");
+	return { excluded: true, addedToInfoExclude: true };
 }
 
 /**
@@ -127,13 +191,13 @@ export function countCommits(baseCommit, headCommit, cwd) {
 }
 
 /**
- * 读取仓库内计划目录应排除在代码指纹之外的纯状态产物路径（避免写 `state.json`/`verification/` 导致代码指纹抖动）。
+ * 判断仓库内相对路径是否属于当前计划目录的执行态簿记/临时产物。
  *
  * @param {string} relPath 相对仓库根路径（POSIX 斜杠）。
  * @param {string | null} planRelPrefix 计划目录相对仓库根前缀（POSIX 斜杠）。
  * @returns {boolean} 是否属于计划目录内的执行态产物。
  */
-function isPlanRuntimeArtifact(relPath, planRelPrefix) {
+export function isPlanRuntimeArtifact(relPath, planRelPrefix) {
 	if (!planRelPrefix) return false;
 	const normalized = relPath.replace(/\\/g, "/");
 	const prefix = `${planRelPrefix.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
@@ -150,17 +214,40 @@ function isPlanRuntimeArtifact(relPath, planRelPrefix) {
 }
 
 /**
+ * 解析 `git -c core.quotepath=false ls-tree -r -z HEAD` 输出，返回每条文件的 mode、blob SHA 与路径。
+ *
+ * @param {string} rawStdout git ls-tree `-z` 原始输出。
+ * @returns {Array<{ mode: string, blobSha: string, path: string }>} 树条目列表。
+ */
+function parseLsTreeZ(rawStdout) {
+	if (!rawStdout) return [];
+	const entries = [];
+	for (const token of rawStdout.split("\0")) {
+		if (!token) continue;
+		const tabIdx = token.indexOf("\t");
+		if (tabIdx === -1) continue;
+		const meta = token.slice(0, tabIdx).split(" ");
+		const path = token.slice(tabIdx + 1);
+		if (meta.length >= 3 && path) {
+			entries.push({ mode: meta[0], blobSha: meta[2], path });
+		}
+	}
+	return entries;
+}
+
+/**
  * 计算当前代码树的只读确定性指纹，用于检测验证或评审后代码是否发生任何变更。
  *
- * 覆盖范围：`HEAD` 提交 + 已跟踪文件相对 `HEAD` 的全部差异 + 未跟踪且未被忽略的文件内容；
- * 排除当前计划目录内的 `state.json`、`result.md`、`verification/`、`.review/`，防止记账本身使刚通过的验证失效。
+ * 核心设计：基于「排除计划目录执行态产物（`state.json`、`result.md`、`implementation.md`、`manual-test.md`、`verification/`、`.review/`）
+ * 后的已提交树内容（`ls-tree` blob SHA） + 工作区已跟踪差异 + 未跟踪源码内容」计算 SHA-256，不直接哈希 `HEAD` 提交号。
+ * 这样仅提交簿记/渲染文档不会使刚通过的代码验证与独立评审假失效，而任何业务代码、测试或冻结契约改动都会立刻击穿指纹。
  *
  * @param {string} cwd 工作目录。
  * @param {string | null} [planDir] 可选计划目录路径。
  * @returns {Promise<{ fingerprint: string, head: string | null, cleanCode: boolean, dirtyCodePaths: string[] }>} 代码指纹与元信息。
  */
 export async function computeCodeFingerprint(cwd, planDir = null) {
-	const repoRoot = getRepoRoot(cwd);
+	const repoRoot = getRepoRoot(resolveGitCwd(planDir, cwd));
 	if (!repoRoot) throw new Error(`目录不在 Git 仓库内：${cwd}`);
 
 	const planRelPrefix = planDir ? relative(repoRoot, resolve(planDir)).replace(/\\/g, "/") : null;
@@ -168,7 +255,20 @@ export async function computeCodeFingerprint(cwd, planDir = null) {
 
 	const head = getHeadCommit(repoRoot);
 	const hash = createHash("sha256");
-	hash.update(`HEAD:${head ?? "UNBORN"}\n`);
+
+	if (head) {
+		const treeRes = runGit(["-c", "core.quotepath=false", "ls-tree", "-r", "-z", "HEAD"], repoRoot);
+		if (!treeRes.ok) throw new Error(`git ls-tree 失败：${treeRes.stderr.trim()}`);
+		const treeEntries = parseLsTreeZ(treeRes.stdout)
+			.filter((item) => !isPlanRuntimeArtifact(item.path, effectivePrefix))
+			.sort((a, b) => a.path.localeCompare(b.path));
+		hash.update("TREE:\n");
+		for (const item of treeEntries) {
+			hash.update(`${item.mode} ${item.blobSha} ${item.path}\n`);
+		}
+	} else {
+		hash.update("TREE:UNBORN\n");
+	}
 
 	const statusRes = runGit(["-c", "core.quotepath=false", "status", "--porcelain=v1", "-uall", "-z"], repoRoot);
 	if (!statusRes.ok) throw new Error(`git status 失败：${statusRes.stderr.trim()}`);

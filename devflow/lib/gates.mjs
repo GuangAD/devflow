@@ -6,7 +6,9 @@ import { basename, join, resolve } from "node:path";
 import {
 	buildReviewPackage,
 	computeCodeFingerprint,
+	ensureReviewExcluded,
 	getHeadCommit,
+	resolveGitCwd,
 } from "./git.mjs";
 import {
 	compareTaskIds,
@@ -35,6 +37,38 @@ import {
 
 /** 禁止充当独立 reviewer 的保留自审标识集合。 */
 const FORBIDDEN_REVIEWER_IDS = new Set(["controller", "self", "implementer", "me", "auto"]);
+
+/**
+ * 开启或续接某个阶段的计时片段（支持多次回门后增量累计，避免耗时重叠翻倍）。
+ *
+ * @param {object} phaseTiming `state.timing.phases.<stage>` 对象。
+ * @param {string} nowIso 当前本地 ISO 时间戳。
+ * @returns {void}
+ */
+function startPhaseSegment(phaseTiming, nowIso) {
+	if (!phaseTiming.startedAt) phaseTiming.startedAt = nowIso;
+	if (!phaseTiming.segmentStartedAt) phaseTiming.segmentStartedAt = nowIso;
+	phaseTiming.endedAt = null;
+}
+
+/**
+ * 结算某个阶段的当前计时片段并增量累加到 `execMs` / `waitMs`。
+ *
+ * @param {object} phaseTiming `state.timing.phases.<stage>` 对象。
+ * @param {string} nowIso 当前本地 ISO 时间戳。
+ * @param {number} [waitMs] 本片段内的用户等待毫秒数。
+ * @returns {void}
+ */
+function closePhaseSegment(phaseTiming, nowIso, waitMs = 0) {
+	const anchor = phaseTiming.segmentStartedAt ?? (!phaseTiming.endedAt ? phaseTiming.startedAt : null);
+	if (!anchor) return;
+	const safeWait = Math.max(0, waitMs);
+	const total = elapsedMs(anchor, nowIso);
+	phaseTiming.waitMs = (phaseTiming.waitMs ?? 0) + safeWait;
+	phaseTiming.execMs = (phaseTiming.execMs ?? 0) + Math.max(0, total - safeWait);
+	phaseTiming.endedAt = nowIso;
+	phaseTiming.segmentStartedAt = null;
+}
 
 /**
  * 读取 `<planDir>/tasks/T*.md` 全部任务契约并校验结构。
@@ -242,6 +276,7 @@ export async function initPlan({ slug, baseDir = "docs/plans", cwd }) {
 
 	await mkdir(join(planDir, "tasks"), { recursive: true });
 	await mkdir(join(planDir, "verification"), { recursive: true });
+	await ensureReviewExcluded(cwd);
 
 	const baseCommit = getHeadCommit(cwd);
 	const state = createInitialState({ slug: folderName, baseCommit });
@@ -295,6 +330,7 @@ export async function initPlan({ slug, baseDir = "docs/plans", cwd }) {
  */
 export async function checkPlan(planDir, { cwd = planDir } = {}) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const legacy = await detectLegacyPlan(dir);
 	if (legacy.isLegacy) {
 		return {
@@ -362,7 +398,7 @@ export async function checkPlan(planDir, { cwd = planDir } = {}) {
 		// awaiting-gate-3 尚未归档，同步校验代码指纹避免与 gate 3 门禁口径冲突（accepted 归档态允许后续新特性提交）
 		if (phase === "awaiting-gate-3") {
 			try {
-				const { fingerprint } = await computeCodeFingerprint(cwd, dir);
+				const { fingerprint } = await computeCodeFingerprint(repoCwd, dir);
 				if (state.finalVerify?.unit?.ok && state.finalVerify.unit.fingerprint !== fingerprint) {
 					errors.push("最终全量验证后代码发生了变更，请重新运行 final verify");
 				}
@@ -414,6 +450,7 @@ export async function checkPlan(planDir, { cwd = planDir } = {}) {
  */
 export async function requestGate(planDir, gateNum, { cwd }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
@@ -455,20 +492,17 @@ export async function requestGate(planDir, gateNum, { cwd }) {
 		if (!["developing", "awaiting-gate-3"].includes(state.phase)) {
 			errors.push(`当前阶段 ${state.phase} 不能申请门 3`);
 		}
-		await validateGate3Artifacts(dir, state, { cwd, requireManualChecked: false }, errors);
+		await validateGate3Artifacts(dir, state, { cwd: repoCwd, requireManualChecked: false }, errors);
 
 		if (errors.length > 0) return { ok: false, phase: state.phase, errors };
 
-		if (state.timing.phases.finalVerify.startedAt && !state.timing.phases.finalVerify.endedAt) {
-			state.timing.phases.finalVerify.endedAt = nowIso;
-			state.timing.phases.finalVerify.execMs = elapsedMs(state.timing.phases.finalVerify.startedAt, nowIso);
-		}
-		if (!state.timing.phases.gate3.startedAt) state.timing.phases.gate3.startedAt = nowIso;
+		closePhaseSegment(state.timing.phases.finalVerify, nowIso, 0);
+		startPhaseSegment(state.timing.phases.gate3, nowIso);
 		state.phase = "awaiting-gate-3";
 		state.approvals.gate3.status = "awaiting";
 		state.approvals.gate3.requestedAt = nowIso;
 		await writeState(dir, state);
-		await renderPlanArtifacts({ planDir: dir, state, cwd, refreshImplementation: true });
+		await renderPlanArtifacts({ planDir: dir, state, cwd: repoCwd, refreshImplementation: true });
 		return { ok: true, phase: state.phase, errors: [] };
 	}
 
@@ -499,6 +533,13 @@ export async function reopenGate(planDir, gateNum, { reason = "" } = {}) {
 		if (!["draft-plan", "awaiting-gate-2", "developing", "awaiting-gate-3"].includes(state.phase)) {
 			throw new Error(`当前阶段 ${state.phase} 无需回退门 1`);
 		}
+		// 结算当前进行中的阶段片段，避免回门重批时出现多阶段重叠计时
+		closePhaseSegment(state.timing.phases.gate2, nowIso, 0);
+		closePhaseSegment(state.timing.phases.developing, nowIso, 0);
+		closePhaseSegment(state.timing.phases.finalVerify, nowIso, 0);
+		closePhaseSegment(state.timing.phases.gate3, nowIso, 0);
+		startPhaseSegment(state.timing.phases.gate1, nowIso);
+
 		state.phase = "draft-requirements";
 		state.approvals.gate1.status = "pending";
 		state.approvals.gate1.hashes = {};
@@ -529,6 +570,11 @@ export async function reopenGate(planDir, gateNum, { reason = "" } = {}) {
 		if (reqText === null || !gate1Expected || sha256Lf(reqText) !== gate1Expected) {
 			throw new Error("requirements.md 相对门 1 快照已变更或缺失，请先执行 devflow gate 1 reopen 回门 1");
 		}
+		closePhaseSegment(state.timing.phases.developing, nowIso, 0);
+		closePhaseSegment(state.timing.phases.finalVerify, nowIso, 0);
+		closePhaseSegment(state.timing.phases.gate3, nowIso, 0);
+		startPhaseSegment(state.timing.phases.gate2, nowIso);
+
 		state.phase = "draft-plan";
 		if (state.approvals.gate2.hashes && Object.keys(state.approvals.gate2.hashes).length > 0) {
 			state.approvals.gate2.previousHashes = state.approvals.gate2.hashes;
@@ -561,6 +607,7 @@ export async function reopenGate(planDir, gateNum, { reason = "" } = {}) {
  */
 export async function approveGate(planDir, gateNum, { cwd, allowUnverified = false }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
@@ -576,14 +623,11 @@ export async function approveGate(planDir, gateNum, { cwd, allowUnverified = fal
 		if (reqErrors.length > 0) throw new Error(`requirements.md 校验失败：${reqErrors.join("；")}`);
 
 		const waitMs = elapsedMs(state.approvals.gate1.requestedAt, nowIso);
-		const totalMs = elapsedMs(state.timing.phases.gate1.startedAt, nowIso);
 		state.approvals.gate1.status = "approved";
 		state.approvals.gate1.approvedAt = nowIso;
 		state.approvals.gate1.hashes = { "requirements.md": sha256Lf(reqText) };
-		state.timing.phases.gate1.endedAt = nowIso;
-		state.timing.phases.gate1.waitMs = waitMs;
-		state.timing.phases.gate1.execMs = Math.max(0, totalMs - waitMs);
-		state.timing.phases.gate2.startedAt = nowIso;
+		closePhaseSegment(state.timing.phases.gate1, nowIso, waitMs);
+		startPhaseSegment(state.timing.phases.gate2, nowIso);
 		state.phase = "draft-plan";
 		await writeState(dir, state);
 		return { ok: true, phase: state.phase, state };
@@ -603,19 +647,16 @@ export async function approveGate(planDir, gateNum, { cwd, allowUnverified = fal
 		const newHashes = computeGate2Hashes(planText, specText, taskTexts);
 
 		const waitMs = elapsedMs(state.approvals.gate2.requestedAt, nowIso);
-		const totalMs = elapsedMs(state.timing.phases.gate2.startedAt, nowIso);
 		state.approvals.gate2.status = "approved";
 		state.approvals.gate2.approvedAt = nowIso;
 		// 仅首次门 2 批准锚定特性代码基线，回门重批不前移，防止丢失已完任务的终审 diff 与提交列表
 		if (!state.approvals.gate2.planBaselineCommit) {
-			state.approvals.gate2.planBaselineCommit = getHeadCommit(cwd);
+			state.approvals.gate2.planBaselineCommit = getHeadCommit(repoCwd);
 		}
 		state.approvals.gate2.hashes = newHashes;
 		delete state.approvals.gate2.previousHashes;
-		state.timing.phases.gate2.endedAt = nowIso;
-		state.timing.phases.gate2.waitMs = waitMs;
-		state.timing.phases.gate2.execMs = Math.max(0, totalMs - waitMs);
-		if (!state.timing.phases.developing.startedAt) state.timing.phases.developing.startedAt = nowIso;
+		closePhaseSegment(state.timing.phases.gate2, nowIso, waitMs);
+		startPhaseSegment(state.timing.phases.developing, nowIso);
 
 		// 同步任务集合：移除已删除旧任务；未改契约的任务保留进度并刷新元数据；新增或改契约的任务重置为 pending
 		const nextTasks = {};
@@ -664,7 +705,7 @@ export async function approveGate(planDir, gateNum, { cwd, allowUnverified = fal
 		await validateGate3Artifacts(
 			dir,
 			state,
-			{ cwd, requireManualChecked: !allowUnverified },
+			{ cwd: repoCwd, requireManualChecked: !allowUnverified },
 			gate3Errors,
 		);
 		if (gate3Errors.length > 0) {
@@ -672,16 +713,13 @@ export async function approveGate(planDir, gateNum, { cwd, allowUnverified = fal
 		}
 
 		const waitMs = elapsedMs(state.approvals.gate3.requestedAt, nowIso);
-		const totalMs = elapsedMs(state.timing.phases.gate3.startedAt, nowIso);
 		state.approvals.gate3.status = "approved";
 		state.approvals.gate3.approvedAt = nowIso;
-		state.timing.phases.gate3.endedAt = nowIso;
-		state.timing.phases.gate3.waitMs = waitMs;
-		state.timing.phases.gate3.execMs = Math.max(0, totalMs - waitMs);
+		closePhaseSegment(state.timing.phases.gate3, nowIso, waitMs);
 		state.phase = "accepted";
 
 		await writeState(dir, state);
-		await renderPlanArtifacts({ planDir: dir, state, cwd, refreshImplementation: true });
+		await renderPlanArtifacts({ planDir: dir, state, cwd: repoCwd, refreshImplementation: true });
 		await rm(join(dir, ".review"), { recursive: true, force: true });
 		return { ok: true, phase: state.phase, state };
 	}
@@ -713,6 +751,7 @@ export async function getNextTasks(planDir) {
  */
 export async function startTask(planDir, taskId, { cwd }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 	if (state.phase !== "developing") {
@@ -727,12 +766,22 @@ export async function startTask(planDir, taskId, { cwd }) {
 	if (!task) throw new Error(`任务 ${taskId} 不存在`);
 	if (task.status === "done") throw new Error(`任务 ${taskId} 已完成`);
 
+	const activeOthers = Object.entries(state.tasks)
+		.filter(([id, item]) => id !== taskId && item?.status === "in_progress")
+		.map(([id]) => id)
+		.sort(compareTaskIds);
+	if (activeOthers.length > 0) {
+		throw new Error(
+			`单工作区串行限制：已有进行中任务 ${activeOthers.join(", ")}，请先完成并执行 devflow task done 后再开始 ${taskId}`,
+		);
+	}
+
 	const unmet = (task.dependsOn ?? []).filter((dep) => state.tasks[dep]?.status !== "done");
 	if (unmet.length > 0) throw new Error(`任务 ${taskId} 的前置依赖尚未完成：${unmet.join(", ")}`);
 
 	const nowIso = formatLocalIso();
 	task.status = "in_progress";
-	if (!task.baseCommit) task.baseCommit = getHeadCommit(cwd);
+	if (!task.baseCommit) task.baseCommit = getHeadCommit(repoCwd);
 	if (!task.timing.startedAt) task.timing.startedAt = nowIso;
 
 	await writeState(dir, state);
@@ -775,11 +824,14 @@ async function nextReviewPackageRound(planDir, scope) {
  */
 export async function packReview(planDir, scope, { cwd }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
 	const isFinal = scope === "final";
 	if (!isFinal && !state.tasks[scope]) throw new Error(`任务 ${scope} 不存在`);
+
+	await ensureReviewExcluded(repoCwd);
 
 	const baseCommit = isFinal
 		? state.approvals.gate2.planBaselineCommit ?? state.baseline.commit
@@ -797,7 +849,7 @@ export async function packReview(planDir, scope, { cwd }) {
 		round,
 		taskContractRel,
 		latestVerify,
-		cwd,
+		cwd: repoCwd,
 	});
 }
 
@@ -811,6 +863,7 @@ export async function packReview(planDir, scope, { cwd }) {
  */
 export async function recordReview(planDir, scope, { verdict, reviewer, axis = null, notes = "", cwd }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
@@ -823,12 +876,23 @@ export async function recordReview(planDir, scope, { verdict, reviewer, axis = n
 		throw new Error(`无效裁决：${verdict}（仅支持 pass 或 changes）`);
 	}
 
-	const { fingerprint, head } = await computeCodeFingerprint(cwd, dir);
+	const { fingerprint, head } = await computeCodeFingerprint(repoCwd, dir);
 	const nowIso = formatLocalIso();
 
 	if (scope === "final") {
 		if (!["spec", "standards"].includes(axis)) {
 			throw new Error("final 整特性终审必须通过 --axis 指定 spec 或 standards");
+		}
+		const otherAxis = axis === "spec" ? "standards" : "spec";
+		const otherReview = state.finalVerify?.reviews?.[otherAxis];
+		if (
+			otherReview &&
+			otherReview.fingerprint === fingerprint &&
+			String(otherReview.reviewer ?? "").trim().toLowerCase() === cleanReviewer.toLowerCase()
+		) {
+			throw new Error(
+				`门 3 双轴终审禁止复用同一 reviewer（${cleanReviewer} 已被 ${otherAxis} 轴使用），请派发独立新上下文子代理`,
+			);
 		}
 		const record = {
 			axis,
@@ -917,6 +981,7 @@ export async function recordRuling(planDir, scope, { decision, reason, costIfWro
  */
 export async function completeTask(planDir, taskId, { cwd }) {
 	const dir = resolve(planDir);
+	const repoCwd = resolveGitCwd(dir, cwd);
 	const state = await readState(dir);
 	if (!state) throw new Error(`找不到 state.json：${dir}`);
 
@@ -941,7 +1006,7 @@ export async function completeTask(planDir, taskId, { cwd }) {
 		errors.push(`任务 ${taskId} 的前置依赖尚未完成：${unmetDeps.join(", ")}`);
 	}
 
-	const { fingerprint, head, cleanCode, dirtyCodePaths } = await computeCodeFingerprint(cwd, dir);
+	const { fingerprint, head, cleanCode, dirtyCodePaths } = await computeCodeFingerprint(repoCwd, dir);
 	if (!cleanCode) {
 		errors.push(`工作区存在未提交的代码改动，请先提交本任务改动后再执行 task done（${dirtyCodePaths.length} 项）`);
 	}
@@ -994,9 +1059,8 @@ export async function completeTask(planDir, taskId, { cwd }) {
 
 	const allDone = Object.values(state.tasks).every((item) => item.status === "done");
 	if (allDone) {
-		state.timing.phases.developing.endedAt = nowIso;
-		state.timing.phases.developing.execMs = elapsedMs(state.timing.phases.developing.startedAt, nowIso);
-		if (!state.timing.phases.finalVerify.startedAt) state.timing.phases.finalVerify.startedAt = nowIso;
+		closePhaseSegment(state.timing.phases.developing, nowIso, 0);
+		startPhaseSegment(state.timing.phases.finalVerify, nowIso);
 	}
 
 	await writeState(dir, state);

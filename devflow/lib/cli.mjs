@@ -361,13 +361,16 @@ async function dispatchCli(argv, { cwd, logCtx }) {
 		logCtx.planDir = planDir ?? null;
 		if (!planDir) throw new Error("用法：devflow next <planDir>");
 		const res = await getNextTasks(planDir);
-		const text = [
+		const lines = [
 			`ready: ${res.ready.join(", ") || "无"}`,
 			`in_progress: ${res.inProgress.join(", ") || "无"}`,
 			`done: ${res.done.join(", ") || "无"}`,
 			`blocked: ${res.blocked.map((b) => `${b.id}(等待 ${b.waitingOn.join(",")})`).join(", ") || "无"}`,
-		].join("\n");
-		emit(asJson, res, text);
+		];
+		if (res.inProgress.length > 0) {
+			lines.push(`hint: 单工作区严格串行，请先完成 ${res.inProgress.join(", ")} 并执行 task done 后再开新任务`);
+		}
+		emit(asJson, res, lines.join("\n"));
 		return 0;
 	}
 
