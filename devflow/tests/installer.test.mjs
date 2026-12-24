@@ -149,3 +149,53 @@ test("buildWindowsCommand 对含空格的路径参数安全加引号", () => {
 		'codex mcp add devflow-context -- "C:\\Program Files\\nodejs\\node.exe" "C:\\Users\\my user\\.codex\\devflow\\context-mcp.mjs"',
 	);
 });
+
+test("跨平台安装器（claude 目标）：安装 8 技能与原生 Mod、保护用户技能与 settings.json 并干净卸载", async (t) => {
+	const home = await mkdtemp(join(tmpdir(), "devflow-v6-install-claude-"));
+	t.after(() => rm(home, { recursive: true, force: true }));
+
+	const claudeHome = join(home, ".claude");
+	const claudeSkillsDir = join(claudeHome, "skills");
+	const settingsFile = join(claudeHome, "settings.json");
+	const testLogDir = join(home, ".test-logs");
+
+	// 预置用户已有技能、旧版托管技能和 settings.json
+	await mkdir(join(claudeSkillsDir, "user-pdf"), { recursive: true });
+	await writeFile(join(claudeSkillsDir, "user-pdf", "SKILL.md"), "---\nname: user-pdf\n---\n", "utf8");
+	await mkdir(join(claudeSkillsDir, "devflow-dev"), { recursive: true });
+	await writeFile(
+		join(claudeSkillsDir, "devflow-dev", "SKILL.md"),
+		"---\nmanaged_by: devflow\nname: devflow-dev\n---\n",
+		"utf8",
+	);
+	const originalSettings = JSON.stringify({ model: "sonnet", hooks: { SessionStart: [] } }, null, 2);
+	await writeFile(settingsFile, originalSettings, "utf8");
+
+	const args = ["--home", home, "--claude-home", claudeHome, "--targets", "claude", "--json"];
+
+	// 1. 安装 + 校验
+	const installRes = runInstall(args, testLogDir);
+	assert.equal(installRes.status, 0, installRes.stdout + installRes.stderr);
+
+	const dirs = (await readdir(claudeSkillsDir)).sort();
+	assert.equal(dirs.includes("user-pdf"), true);
+	assert.equal(dirs.includes("devflow-dev"), false);
+	assert.equal(dirs.includes("devflow"), true);
+	assert.equal(dirs.includes("devflow-diagnose"), true);
+	assert.equal(dirs.includes("devflow-context"), true);
+
+	// 确认 Mod 只安装运行所需文件，不拷贝测试文件，且完全不改动 settings.json
+	const modHooksFiles = (await readdir(join(claudeSkillsDir, "devflow-context", "hooks"))).sort();
+	assert.deepEqual(modHooksFiles, ["hooks.json", "register.ts"]);
+	assert.equal(await readFile(settingsFile, "utf8"), originalSettings);
+
+	// 2. --verify 通过
+	const verifyRes = runInstall([...args, "--verify"], testLogDir);
+	assert.equal(verifyRes.status, 0, verifyRes.stdout + verifyRes.stderr);
+
+	// 3. --uninstall 仅移除托管技能与 devflow-context Mod，完整保留 user-pdf 与 settings.json
+	const uninstallRes = runInstall([...args, "--uninstall"], testLogDir);
+	assert.equal(uninstallRes.status, 0, uninstallRes.stdout + uninstallRes.stderr);
+	assert.deepEqual(await readdir(claudeSkillsDir), ["user-pdf"]);
+	assert.equal(await readFile(settingsFile, "utf8"), originalSettings);
+});

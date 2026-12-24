@@ -7,7 +7,7 @@ v6.0.0 将常驻共享技能从 12 个（~105 KB）收拢为 **8 个高内聚技
 ## 安装与加载（Windows / macOS / Linux）
 
 ```bash
-node devflow/bin/devflow.mjs install --targets codex,pi
+node devflow/bin/devflow.mjs install --targets codex,pi,claude
 ```
 
 安装内容：
@@ -16,6 +16,7 @@ node devflow/bin/devflow.mjs install --targets codex,pi
 - **CLI 运行时**：`~/.agents/devflow/`（完整拷贝 `bin/` 与 `lib/`），彻底解决用户级安装后找不到检查器的问题。
 - **pi 扩展**：`~/.pi/agent/extensions/devflow-context-meter.ts`（只读 `context_usage` 工具，零事件钩子）。
 - **Codex 适配器**：`~/.codex/devflow/`；在 `~/.codex/hooks.json` 仅注册 `SessionStart` 单钩子（自动清理旧版高频钩子并保留用户既有钩子），并注册只读 MCP `devflow-context`。首次使用需在 Codex `/hooks` 审阅并信任新钩子。
+- **Claude Code 适配**：将 8 个技能与原生上下文 Mod（`devflow-context`，基于 `$.tool.register` + `$.session.usage()` 进程内直读实时窗口，无需 MCP 子进程、不修改 `~/.claude/settings.json`）安装到 `~/.claude/skills/`，下个会话自动加载（需 Claude Code ≥ v2.1.287）。
 - 支持 `--verify` 校验安装、`--uninstall` 干净卸载、`--force` 覆盖非托管文件。
 
 ## 纯对话三道门主流程
@@ -30,7 +31,7 @@ node devflow/bin/devflow.mjs install --targets codex,pi
 
 - **CLI 幕后护航**：用户无需手敲任何 `devflow` 命令，所有状态流转与硬门禁均由 Agent 在后台自动执行。
 - **硬门禁防跑偏**：LF 归一化 SHA-256 冻结批准物；高风险任务强校验 `--red` 先红后绿；`verify` 扫描 diff 新增 `.skip` / `#[ignore]` 并拦截 0 条测试；`review` 绑定代码指纹，改代码即失效强制复审；`manual-test.md` 未勾选 `- [ ]` 强阻断关联 AC 标「通过」。
-- **门间零非必要打断**：除三道确认点及硬熔断例外（不可逆红线、突破边界、3 轮换脑仍未闭合、上下文 ≥ 85% 无法压缩），全程连续自治执行到底。
+- **门间零非必要打断**：除三道确认点及硬熔断例外（不可逆红线、突破边界、3 轮换脑仍未闭合、主会话上下文 ≥ 65%），全程连续自治执行到底。
 
 ## 自检与测试
 

@@ -6,6 +6,7 @@
  * 2. CLI 运行时（`bin/` + `lib/`） -> `<home>/.agents/devflow/`（彻底修复用户级寻址断链）
  * 3. pi 扩展 -> `<piHome>/agent/extensions/devflow-context-meter.ts`
  * 4. Codex 适配器 -> `<codexHome>/devflow/` + 仅注册 `SessionStart` 单钩子 + `devflow-context` MCP
+ * 5. Claude Code 适配 -> `<claudeHome>/skills/<skill>`（8 个技能）+ `<claudeHome>/skills/devflow-context/`（原生 Mod，免改 `settings.json`）
  */
 import { spawnSync } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
@@ -17,6 +18,12 @@ import { atomicWriteFile, fileExists, readOptionalText } from "./state.mjs";
 const MANAGED_MARKER = "managed_by: devflow";
 const CODEX_ADAPTER_FILES = ["rollout-usage.mjs", "session-hook.mjs", "context-mcp.mjs"];
 const LEGACY_CODEX_FILES = ["context-hook.mjs", "context-usage.mjs"];
+const CLAUDE_MOD_NAME = "devflow-context";
+const CLAUDE_MOD_FILES = [
+	join(".claude-plugin", "plugin.json"),
+	join("hooks", "hooks.json"),
+	join("hooks", "register.ts"),
+];
 const LEGACY_HOOK_EVENTS = ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"];
 const DEFAULT_SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -194,6 +201,7 @@ function syncCodexMcp({ codexHome, codexAdapterDest, register, skipRegister, war
  *   homeDir?: string | null,
  *   piHome?: string | null,
  *   codexHome?: string | null,
+ *   claudeHome?: string | null,
  *   targets?: string[],
  *   verify?: boolean,
  *   uninstall?: boolean,
@@ -207,7 +215,8 @@ export async function runInstaller(options = {}) {
 	const homeDir = resolve(options.homeDir || homedir());
 	const piHome = resolve(options.piHome || join(homeDir, ".pi"));
 	const codexHome = resolve(options.codexHome || join(homeDir, ".codex"));
-	const targets = (options.targets ?? ["codex", "pi"]).map((t) => t.trim().toLowerCase()).filter(Boolean);
+	const claudeHome = resolve(options.claudeHome || join(homeDir, ".claude"));
+	const targets = (options.targets ?? ["codex", "pi", "claude"]).map((t) => t.trim().toLowerCase()).filter(Boolean);
 	const force = Boolean(options.force);
 	const skipCodexRegister = Boolean(options.skipCodexRegister);
 
@@ -224,6 +233,11 @@ export async function runInstaller(options = {}) {
 	const codexDestDir = join(codexHome, "devflow");
 	const codexMarker = join(codexDestDir, ".managed_by_devflow");
 	const codexHooksFile = join(codexHome, "hooks.json");
+
+	const claudeSkillsDir = join(claudeHome, "skills");
+	const claudeModSourceDir = join(source, "adapters", "claude");
+	const claudeModDestDir = join(claudeSkillsDir, CLAUDE_MOD_NAME);
+	const claudeModMarker = join(claudeModDestDir, ".managed_by_devflow");
 
 	const skillEntries = (await readdir(coreSkillsDir, { withFileTypes: true }))
 		.filter((e) => e.isDirectory())
@@ -276,6 +290,31 @@ export async function runInstaller(options = {}) {
 				}
 			}
 			syncCodexMcp({ codexHome, codexAdapterDest: codexDestDir, register: false, skipRegister: skipCodexRegister, warnings });
+		}
+		if (targets.includes("claude")) {
+			if (await dirExists(claudeSkillsDir)) {
+				for (const entry of skillEntries) {
+					const dest = join(claudeSkillsDir, entry.name);
+					if (!(await dirExists(dest))) continue;
+					if ((await isManagedSkill(dest)) || force) {
+						await rm(dest, { recursive: true, force: true });
+						removed.push(`claude:skill:${entry.name}`);
+					} else {
+						skipped.push(`claude:skill:${entry.name}`);
+						warnings.push(`保留非托管 Claude 技能：${dest}`);
+					}
+				}
+				await cleanupStaleManagedSkills(claudeSkillsDir, new Set([...activeSkillNames, CLAUDE_MOD_NAME]), removed);
+			}
+			if (await dirExists(claudeModDestDir)) {
+				if ((await fileExists(claudeModMarker)) || force) {
+					await rm(claudeModDestDir, { recursive: true, force: true });
+					removed.push(`claude:mod:${CLAUDE_MOD_NAME}`);
+				} else {
+					skipped.push(`claude:mod:${CLAUDE_MOD_NAME}`);
+					warnings.push(`保留非托管 Claude Mod 目录：${claudeModDestDir}`);
+				}
+			}
 		}
 		return { ok: true, action: "uninstall", cliPath: cliEntryDest, installed, removed, skipped, warnings, failures };
 	}
@@ -344,6 +383,39 @@ export async function runInstaller(options = {}) {
 				syncCodexMcp({ codexHome, codexAdapterDest: codexDestDir, register: true, skipRegister: skipCodexRegister, warnings });
 			}
 		}
+
+		// 5. 安装 Claude Code 技能与原生上下文 Mod（~/.claude/skills/devflow-context/，下个会话自动加载，免改 settings.json）
+		if (targets.includes("claude")) {
+			await mkdir(claudeSkillsDir, { recursive: true });
+			for (const entry of skillEntries) {
+				const dest = join(claudeSkillsDir, entry.name);
+				const exists = await dirExists(dest);
+				if (exists && !(await isManagedSkill(dest)) && !force) {
+					skipped.push(`claude:skill:${entry.name}`);
+					warnings.push(`跳过非托管 Claude 技能：${dest}（使用 --force 覆盖）`);
+					continue;
+				}
+				if (exists) await rm(dest, { recursive: true, force: true });
+				await cp(join(coreSkillsDir, entry.name), dest, { recursive: true });
+				installed.push(`claude:skill:${entry.name}`);
+			}
+			await cleanupStaleManagedSkills(claudeSkillsDir, new Set([...activeSkillNames, CLAUDE_MOD_NAME]), removed);
+
+			const modExists = await dirExists(claudeModDestDir);
+			if (modExists && !(await fileExists(claudeModMarker)) && !force) {
+				skipped.push(`claude:mod:${CLAUDE_MOD_NAME}`);
+				warnings.push(`跳过非托管 Claude Mod 目录：${claudeModDestDir}（使用 --force 覆盖）`);
+			} else {
+				if (modExists) await rm(claudeModDestDir, { recursive: true, force: true });
+				for (const relFile of CLAUDE_MOD_FILES) {
+					const destFile = join(claudeModDestDir, relFile);
+					await mkdir(dirname(destFile), { recursive: true });
+					await cp(join(claudeModSourceDir, relFile), destFile, { force: true });
+				}
+				await atomicWriteFile(claudeModMarker, `${MANAGED_MARKER}\n`);
+				installed.push(`claude:mod:${CLAUDE_MOD_NAME}`);
+			}
+		}
 	}
 
 	// 校验安装完整性
@@ -382,6 +454,21 @@ export async function runInstaller(options = {}) {
 				}
 			} catch (error) {
 				failures.push(`hooks.json 解析失败：${error.message}`);
+			}
+		}
+	}
+	if (targets.includes("claude")) {
+		for (const entry of skillEntries) {
+			if (skipped.includes(`claude:skill:${entry.name}`)) continue;
+			const dest = join(claudeSkillsDir, entry.name);
+			if (!(await fileExists(join(dest, "SKILL.md")))) failures.push(`缺少 Claude 技能 ${entry.name}`);
+			else if (!(await isManagedSkill(dest))) failures.push(`Claude 技能 ${entry.name} 缺少 ${MANAGED_MARKER} 标记`);
+		}
+		if (!skipped.includes(`claude:mod:${CLAUDE_MOD_NAME}`)) {
+			for (const relFile of CLAUDE_MOD_FILES) {
+				if (!(await fileExists(join(claudeModDestDir, relFile)))) {
+					failures.push(`缺少 Claude Mod 文件：${relFile}`);
+				}
 			}
 		}
 	}

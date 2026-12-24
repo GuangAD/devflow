@@ -37,14 +37,15 @@ devflow/
 │       └── devflow-docs/     # 长期知识沉淀（CONTEXT / DECISIONS / ADR）
 ├── adapters/
 │   ├── codex/            # rollout-usage / session-hook（仅 SessionStart）/ context-mcp（按需直读）
-│   └── pi/               # context-meter.ts（只读工具，零事件钩子）
-└── tests/                # 8 套行为与结构不变量测试
+│   ├── pi/               # context-meter.ts（只读工具，零事件钩子）
+│   └── claude/           # Claude Code 原生 Mod（$.tool.register + $.session.usage 直读窗口）
+└── tests/                # 9 套行为与结构不变量测试
 ```
 
 ## 常用 CLI 命令（由 Agent 在后台自动调用）
 
 ```bash
-node devflow/bin/devflow.mjs install --targets codex,pi
+node devflow/bin/devflow.mjs install --targets codex,pi,claude
 node devflow/bin/devflow.mjs init <slug>
 node devflow/bin/devflow.mjs gate <1|2|3> <request|approve> <planDir>
 node devflow/bin/devflow.mjs gate <1|2> reopen <planDir> [--reason "..."]

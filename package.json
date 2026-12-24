@@ -1,13 +1,13 @@
 {
   "name": "devflow",
   "version": "6.0.0",
-  "description": "devflow -- 轻量 CLI 驱动的对话式验收开发工作流：零依赖 Node CLI 硬门禁 + 8 个高内聚共享技能 + Codex 按需直读与 pi 上下文适配器",
+  "description": "devflow -- 轻量 CLI 驱动的对话式验收开发工作流：零依赖 Node CLI 硬门禁 + 8 个高内聚共享技能 + Codex / pi / Claude Code 上下文适配器",
   "type": "module",
   "bin": {
     "devflow": "./devflow/bin/devflow.mjs"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test devflow/tests/cli-gates.test.mjs devflow/tests/cli-verify.test.mjs devflow/tests/cli-render.test.mjs devflow/tests/cli-logger.test.mjs devflow/tests/codex-adapter.test.mjs devflow/tests/pi-adapter.test.mjs devflow/tests/installer.test.mjs devflow/tests/skill-structure.test.mjs",
+    "test": "node --experimental-strip-types --test devflow/tests/cli-gates.test.mjs devflow/tests/cli-verify.test.mjs devflow/tests/cli-render.test.mjs devflow/tests/cli-logger.test.mjs devflow/tests/codex-adapter.test.mjs devflow/tests/pi-adapter.test.mjs devflow/tests/claude-adapter.test.mjs devflow/tests/installer.test.mjs devflow/tests/skill-structure.test.mjs",
     "check": "npm test",
     "devflow": "node devflow/bin/devflow.mjs"
   },

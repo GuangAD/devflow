@@ -27,7 +27,7 @@ import { runVerification } from "./verify.mjs";
 const HELP_TEXT = `devflow -- 轻量 CLI 驱动的验收工作流引擎（零依赖）
 
 用法：
-  devflow install [--targets codex,pi] [--verify] [--uninstall] [--force] [--skip-codex-register] [--json]
+  devflow install [--targets codex,pi,claude] [--verify] [--uninstall] [--force] [--skip-codex-register] [--json]
   devflow init <slug> [--dir docs/plans] [--json]
   devflow gate <1|2|3> <request|approve> <planDir> [--allow-unverified] [--json]
   devflow gate <1|2> reopen <planDir> [--reason "..."] [--json]
@@ -67,6 +67,7 @@ const VALUE_FLAGS = new Set([
 	"home",
 	"pi-home",
 	"codex-home",
+	"claude-home",
 	"dir",
 	"e2e-na",
 	"verdict",
@@ -287,12 +288,13 @@ async function dispatchCli(argv, { cwd, logCtx }) {
 		const targets =
 			typeof flags.targets === "string"
 				? flags.targets.split(",").map((t) => t.trim()).filter(Boolean)
-				: ["codex", "pi"];
+				: ["codex", "pi", "claude"];
 		const res = await runInstaller({
 			source: typeof flags.source === "string" ? flags.source : null,
 			homeDir: typeof flags.home === "string" ? flags.home : null,
 			piHome: typeof flags["pi-home"] === "string" ? flags["pi-home"] : null,
 			codexHome: typeof flags["codex-home"] === "string" ? flags["codex-home"] : null,
+			claudeHome: typeof flags["claude-home"] === "string" ? flags["claude-home"] : null,
 			targets,
 			verify: Boolean(flags.verify),
 			uninstall: Boolean(flags.uninstall),

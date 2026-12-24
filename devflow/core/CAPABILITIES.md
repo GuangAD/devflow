@@ -10,5 +10,5 @@ devflow 核心工作流只依赖以下能力，不绑定具体宿主的命令或
 
 ## 可选能力
 
-- **上下文读数（`context_usage`）**：pi 由 `adapters/pi/context-meter.ts` 提供；Codex 由 `SessionStart` 轻钩子 + `adapters/codex/context-mcp.mjs` 按需直读 rollout 提供。仅逼近极限（≥ 85%）且宿主无法自动压缩时在任务提交边界交接，不中途频繁打断。
+- **上下文读数（`context_usage`）**：pi 由 `adapters/pi/context-meter.ts` 提供；Codex 由 `SessionStart` 轻钩子 + `adapters/codex/context-mcp.mjs` 按需直读 rollout 提供；Claude Code 由 `adapters/claude/` 原生 Mod 通过 `$.tool.register` + `$.session.usage()` 在进程内提供（零外部子进程、不改 `settings.json`）。主会话上下文 ≥ 65% 时（无论宿主是否支持自动压缩），在当前任务提交边界交接，不中途打断。
 - **跨会话恢复**：以计划目录 `state.json` 为唯一状态真源，新会话通过 `devflow status` 精确续跑，不依赖会话记忆。

@@ -6,11 +6,13 @@
 
 ## 当前阶段
 
-**v6.0.0 轻量 CLI 驱动的硬门禁架构已全部完成 Phase 1--4 实现与回归验证（2026-12-23）。** 零依赖 Node CLI（`devflow/bin/devflow.mjs` + `devflow/lib/`）统一接管 `state.json` 状态机、LF 归一化哈希冻结、`gate <1|2> reopen` 正式回门、自动计时、真实命令取证与静态 diff 反作弊、只读代码指纹防漂移评审、`manual-test.md` 勾选强绑定与只读 `result.md` 渲染、用户级诊断日志（`~/.agents/devflow/logs/` 与 `devflow logs`），以及跨平台 `devflow install`（同步安装 CLI 本体至 `~/.agents/devflow/` 修复寻址断链并自动清理旧版托管技能）；共享技能从 12 个（~105 KB）收拢至 8 个（7 个核心开发技能 + 1 个独立诊断技能 `devflow-diagnose`，总计 ≤ 35 KB），确立「纯对话推进、门间零非必要打断」与门 3 Spec / Standards 双轴并行终审；Codex 适配器重构为仅 `SessionStart` 单钩子 + MCP 按需直读 rollout；废除脆性中文文案 grep，改用 8 套行为与结构不变量测试。
+**v6.0.0 轻量 CLI 驱动的硬门禁架构已全部完成 Phase 1--4 实现与回归验证（2026-12-23）。** 零依赖 Node CLI（`devflow/bin/devflow.mjs` + `devflow/lib/`）统一接管 `state.json` 状态机、LF 归一化哈希冻结、`gate <1|2> reopen` 正式回门、自动计时、真实命令取证与静态 diff 反作弊、只读代码指纹防漂移评审、`manual-test.md` 勾选强绑定与只读 `result.md` 渲染、用户级诊断日志（`~/.agents/devflow/logs/` 与 `devflow logs`），以及跨平台 `devflow install`（支持 Codex / pi / Claude Code 三宿主，同步安装 CLI 本体至 `~/.agents/devflow/` 修复寻址断链并自动清理旧版托管技能）；共享技能从 12 个（~105 KB）收拢至 8 个（7 个核心开发技能 + 1 个独立诊断技能 `devflow-diagnose`，总计 ≤ 35 KB），确立「纯对话推进、门间零非必要打断」与门 3 Spec / Standards 双轴并行终审；Codex 适配器重构为仅 `SessionStart` 单钩子 + MCP 按需直读 rollout，Claude Code 新增原生 Mod（`$.tool.register` + `$.session.usage()`）；废除脆性中文文案 grep，改用 9 套行为与结构不变量测试。
 
-已完成的静态与行为回归证据：`npm run check` 8 套测试 25/25 全部通过（`cli-gates`、`cli-verify`、`cli-render`、`cli-logger`、`codex-adapter`、`pi-adapter`、`installer`、`skill-structure`），技能总体积在 35,000 bytes 预算内，CLI 与 Codex 适配器零外部依赖。上述结果不代替外部真实项目实跑验收。
+已完成的静态与行为回归证据：`npm run check` 9 套测试 28/28 全部通过（`cli-gates`、`cli-verify`、`cli-render`、`cli-logger`、`codex-adapter`、`pi-adapter`、`claude-adapter`、`installer`、`skill-structure`），`claude plugin validate` 与 `claude plugin test`（4/4）全部通过，技能总体积在 35,000 bytes 预算内，CLI 与适配器零外部依赖。上述结果不代替外部真实项目实跑验收。
 
 ## 已完成
+
+- 2026-12-24 新增 Claude Code 原生 Mod 适配器（`devflow/adapters/claude/`，通过 `$.tool.register` + `$.session.usage()` 注册进程内只读 `context_usage`，免 MCP 子进程且不改 `settings.json`），将 `claude` 目标接入 `devflow install`（8 技能 + `devflow-context` Mod 装入 `~/.claude/skills/`）；主会话上下文交接阈值统一调整为 ≥ 65% 且不再以「宿主无法自动压缩」为前提；同步 `CAPABILITIES.md`、`README.md`、`devflow/README.md`、`DESIGN.md`、`CONTEXT.md`、`package.json` 与测试。验证：`npm run check` 9 套 28/28、`claude plugin validate`、`claude plugin test` 4/4 全部通过。
 
 - 2026-12-23 完成 v6.0.0 重构（Phase 1--4 与多轮审查加固）：新增零依赖 Node CLI（`devflow/bin/devflow.mjs`、`devflow/lib/*.mjs`，含 `gate <1|2> reopen`、窗口期复检与 `~/.agents/devflow/logs/` 诊断日志）、Codex 按需直读适配器（`devflow/adapters/codex/`）与 pi 扩展微调（`devflow/adapters/pi/context-meter.ts`）；12 技能收拢为 8 技能（`devflow`、`devflow-tdd`、`devflow-review`、`devflow-grilling`、`devflow-debug`、`devflow-diagnose`、`devflow-inspect`、`devflow-docs`，总计 ≤ 35 KB）；移除旧 `install.ps1`、`src/workflow-check.mjs`、`codex/`、`extensions/` 及脆性文案测试；同步 `README.md`、`CONTEXT.md`、`devflow/README.md`、`devflow/DESIGN.md`、`package.json`（6.0.0）、`real-task-scenario.md`，新增 ADR 0015 / 0016 / 0017 并回写 ADR 0009 / 0014 取代状态。验证：`npm run check` 8 套测试 25/25 全部通过。
 

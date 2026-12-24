@@ -1,0 +1,9 @@
+{
+  "name": "devflow-context",
+  "version": "6.0.0",
+  "description": "devflow Claude Code 上下文占比只读工具（通过 Mod 原生注册 context_usage，直读运行时上下文窗口）",
+  "author": {
+    "name": "devflow"
+  },
+  "license": "MIT"
+}
